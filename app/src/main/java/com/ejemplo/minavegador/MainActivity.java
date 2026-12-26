@@ -156,7 +156,20 @@ public class MainActivity extends Activity {
         cuantas.setContentDescription("Ver pestañas");
         android.graphics.drawable.GradientDrawable cuadro = redondo(Color.TRANSPARENT, 6);
         cuadro.setStroke(dp(2), TEXTO);
-        cuantas.setBackground(new android.graphics.drawable.InsetDrawable(cuadro, dp(12), dp(11), dp(12), dp(11)));
+        android.graphics.drawable.LayerDrawable cuatro = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {
+                cuadro, new android.graphics.drawable.ColorDrawable(TEXTO), new android.graphics.drawable.ColorDrawable(TEXTO)});
+        cuatro.setLayerInset(0, dp(12), dp(11), dp(12), dp(11));
+        cuatro.setLayerInset(1, dp(22), dp(11), dp(22), dp(11));
+        cuatro.setLayerInset(2, dp(12), dp(21), dp(12), dp(21));
+        cuantas.setBackground(cuatro);
+        botonBajando = new ImageView(this);
+        botonBajando.setImageResource(getResources().getIdentifier("m_descargas", "drawable", getPackageName()));
+        botonBajando.setColorFilter(TEXTO);
+        botonBajando.setPadding(dp(9), dp(9), dp(9), dp(9));
+        botonBajando.setContentDescription("Descargando");
+        botonBajando.setVisibility(View.GONE);
+        botonBajando.setOnClickListener(v -> seccion("descargas"));
+        barra.addView(botonBajando, new LinearLayout.LayoutParams(dp(42), dp(44)));
         barra.addView(cuantas, new LinearLayout.LayoutParams(dp(46), dp(44)));
         barra.addView(mas, new LinearLayout.LayoutParams(dp(46), dp(44)));
         contenedor = new FrameLayout(this);
@@ -1032,6 +1045,19 @@ public class MainActivity extends Activity {
             li.leftMargin = dp(12);
             ficha.addView(icono, li);
             ficha.addView(titulo, new LinearLayout.LayoutParams(0, -1, 1f));
+            final View arrastrada = ficha;
+            titulo.setOnLongClickListener(v -> arrastrada.startDragAndDrop(null, new View.DragShadowBuilder(arrastrada), w, 0));
+            ficha.setOnDragListener((v, ev) -> {
+                if (ev.getAction() == android.view.DragEvent.ACTION_DROP && ev.getLocalState() instanceof Pagina) {
+                    Pagina origen = (Pagina) ev.getLocalState();
+                    int destino = paginas.indexOf(w);
+                    if (destino >= 0 && paginas.remove(origen)) {
+                        paginas.add(destino, origen);
+                        pintarPestanas();
+                    }
+                }
+                return true;
+            });
             final View estaFicha = ficha;
             ficha.addView(boton("×", new Runnable() {
                 public void run() {
@@ -1157,6 +1183,16 @@ public class MainActivity extends Activity {
             gestoPosible = y >= lugar[1] && y < lugar[1] + barraNav.getHeight() && encabezado.isShown()
                     && cuadricula == null && cajon.getVisibility() != View.VISIBLE
                     && cajaSug.getVisibility() != View.VISIBLE && !direccion.hasFocus();
+        }
+        if (e.getPointerCount() > 1 && web != null) web.puedeRefrescar = false;
+        if (accion == android.view.MotionEvent.ACTION_UP && web != null && web.puedeRefrescar && !gestoPosible
+                && cuadricula == null && cajon.getVisibility() != View.VISIBLE && cajaSug.getVisibility() != View.VISIBLE) {
+            float dx = e.getRawX() - gestoX, dy = e.getRawY() - gestoY;
+            web.puedeRefrescar = false;
+            if (dy > dp(150) && dy > 2 * Math.abs(dx)) {
+                web.sesion.reload();
+                avisar("Actualizando…");
+            }
         }
         if (accion == android.view.MotionEvent.ACTION_UP && contenedor != null) programarRetrato(700);
         if (gestoHecho) return true; // el resto del toque ya no llega a los botones
@@ -2398,6 +2434,20 @@ public class MainActivity extends Activity {
 
     // ---- Pestaña: un GeckoView con su sesión ----
     private static final class Pagina extends GeckoView {
+        boolean puedeRefrescar; // el toque empezó con la página hasta arriba
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent e) {
+            if (e.getActionMasked() != android.view.MotionEvent.ACTION_DOWN) return super.onTouchEvent(e);
+            puedeRefrescar = false;
+            requestFocus();
+            onTouchEventForDetailResult(e).accept(d -> puedeRefrescar = d != null
+                    && d.handledResult() != org.mozilla.geckoview.PanZoomController.INPUT_RESULT_HANDLED_CONTENT
+                    && (d.scrollableDirections() & org.mozilla.geckoview.PanZoomController.SCROLLABLE_FLAG_TOP) == 0
+                    && (d.overscrollDirections() & org.mozilla.geckoview.PanZoomController.OVERSCROLL_FLAG_VERTICAL) != 0);
+            return true;
+        }
+
         final GeckoSession sesion;
         final boolean privada;
         String url, titulo;
@@ -2643,6 +2693,24 @@ public class MainActivity extends Activity {
                 : View.SYSTEM_UI_FLAG_VISIBLE);
     }
 
+    // ---- Icono de descarga: visible mientras quede algo bajando ----
+    private ImageView botonBajando;
+    private final java.util.HashSet<Long> bajando = new java.util.HashSet<Long>();
+    private final Runnable revisarBajadas = new Runnable() {
+        public void run() {
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            for (Long id : new ArrayList<Long>(bajando)) {
+                android.database.Cursor c = dm.query(new DownloadManager.Query().setFilterById(id));
+                int estado = c != null && c.moveToFirst()
+                        ? c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) : DownloadManager.STATUS_FAILED;
+                if (c != null) c.close();
+                if (estado == DownloadManager.STATUS_SUCCESSFUL || estado == DownloadManager.STATUS_FAILED) bajando.remove(id);
+            }
+            if (bajando.isEmpty()) botonBajando.setVisibility(View.GONE);
+            else botonBajando.postDelayed(this, 1000);
+        }
+    };
+
     private void bajar(Pagina w, WebResponse respuesta) {
         String u = respuesta.uri;
         try {
@@ -2673,6 +2741,10 @@ public class MainActivity extends Activity {
             anotar("descargas", nombre, u);
         }
         avisar("Descargando " + nombre);
+        bajando.add(id);
+        botonBajando.setVisibility(View.VISIBLE);
+        botonBajando.removeCallbacks(revisarBajadas);
+        botonBajando.postDelayed(revisarBajadas, 1000);
     }
 
     // ---- Avisos, listas desplegables y archivos que piden las páginas ----
