@@ -1,9 +1,11 @@
 {
   "manifest_version": 2,
   "name": "Inicio de ORYVEN",
-  "version": "1.9",
+  "version": "2.1",
   "browser_specific_settings": { "gecko": { "id": "inicio@distrobrowser" } },
   "permissions": ["nativeMessaging", "nativeMessagingFromContent", "geckoViewAddons", "webRequest", "webRequestBlocking", "<all_urls>"],
+  "web_accessible_resources": ["detras.html"],
   "background": { "scripts": ["fondo.js"] },
-  "content_scripts": [{ "matches": ["http://*/*", "https://*/*"], "js": ["contenido.js"], "run_at": "document_end" }]
+  "content_scripts": [{ "matches": ["http://*/*", "https://*/*"], "js": ["contenido.js"], "run_at": "document_end" },
+    { "matches": ["https://m.youtube.com/*", "https://www.youtube.com/*"], "js": ["youtube.js"], "run_at": "document_idle" }]
 }

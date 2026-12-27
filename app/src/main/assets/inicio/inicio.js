@@ -203,13 +203,21 @@ pin.innerHTML=PIN;pin.setAttribute('aria-label',w.a?'Soltar':'Anclar');mas.setAt
 bts.append(pin,mas);cab.append(nodo('b','',TIPOS[w.t]),bts);d.append(cab);HACER[w.t](d,w);e.append(d,asa);
 pin.onclick=()=>{w.a=!w.a;salvar(w);e.classList.toggle('fija',w.a);pin.setAttribute('aria-label',w.a?'Soltar':'Anclar')};mas.onclick=()=>opciones(w);
 $('lienzo').append(e);gestos(e,w,asa);colocar(w,e)}
+function enFila(w,i){const L=$('lienzo'),W=L.offsetWidth||360,H=L.offsetHeight||700;w.s=escala(W*.31/172);w.x=.015+(i%3)*.33;w.y=Math.max(0,1-(Math.floor(i/3)+1)*200*w.s/H)}
 function pintarWidgets(){if(crudo()===null)poner('wg',iniciales());
+if(!leer('fila',false)&&$('lienzo').offsetHeight){const l=leer('wg',[]);l.forEach(enFila);poner('wg',l);poner('fila',true)}
 const k=clave();if(k===ultimo){acomodar();latido();return}ultimo=k;
 ws=leer('wg',[]).filter(w=>w&&TIPOS[w.t]&&!flotan.includes(w.id));$('lienzo').textContent='';relojes=[];ws.forEach(crear);latido()}
-const galeria=document.createElement('div');galeria.id='galeria';galeria.hidden=true;const caja=nodo('div','caja_g');caja.append(nodo('b','','Añadir widget'));
+let punto=null;
+const galeria=document.createElement('div');galeria.id='galeria';galeria.hidden=true;const caja=nodo('div','caja_g');caja.append(nodo('b','','Widgets: toca o arrastra'));
 Object.entries(TIPOS).forEach(([t,n])=>{const b=nodo('button','op',n);b.onclick=()=>{galeria.hidden=true;if(leer('wg',[]).length>=12)return alert('Máximo 12 widgets');
 const v=leer('ver',{});if(v.lienzo===false){poner('ver',{...v,lienzo:true});visibles()}
-const w={id:Date.now(),t,x:.08+(ws.length%4)*.1,y:.45+(ws.length%5)*.07,s:1};ws.push(w);poner('wg',[...leer('wg',[]),w]);ultimo=clave();crear(w);$('lienzo').lastChild.style.zIndex=2;latido()};caja.append(b)});
+const w={id:Date.now(),t,x:.08+(ws.length%4)*.1,y:.45,s:1};if(!punto)enFila(w,ws.length);else{const r=$('lienzo').getBoundingClientRect();w.x=Math.max(0,Math.min(.55,(punto.clientX-r.left-86)/r.width));w.y=Math.max(0,Math.min(.85,(punto.clientY-r.top-20)/r.height));punto=null}ws.push(w);poner('wg',[...leer('wg',[]),w]);ultimo=clave();crear(w);$('lienzo').lastChild.style.zIndex=2;latido()};
+let ini,sombra;const fin=()=>{if(sombra)sombra.remove();sombra=null;galeria.style.opacity=''};
+b.ontouchstart=e=>ini=e.touches[0];
+b.ontouchmove=e=>{const p=e.touches[0];if(!sombra){if(Math.hypot(p.clientX-ini.clientX,p.clientY-ini.clientY)<12)return;sombra=nodo('div','sombra_w',n);document.body.append(sombra);galeria.style.opacity=0}sombra.style.left=p.clientX-86+'px';sombra.style.top=p.clientY-20+'px'};
+b.ontouchend=e=>{if(!sombra)return;e.preventDefault();punto=e.changedTouches[0];fin();b.onclick()};
+b.ontouchcancel=fin;caja.append(b)});
 const cerrar_g=nodo('button','op','Cancelar');cerrar_g.onclick=()=>galeria.hidden=true;caja.append(cerrar_g);galeria.append(caja);document.body.append(galeria);
 $('mas_w').onclick=()=>galeria.hidden=false;
 const silueta=$('cuenta').innerHTML;let conSesion=false;
@@ -239,12 +247,16 @@ else location.href=(destinos[m]||motor)+encodeURIComponent(t)};
 const almacen=(modo,f)=>new Promise((si,no)=>{const p=indexedDB.open('fondo',1);p.onupgradeneeded=()=>p.result.createObjectStore('v');p.onerror=()=>no(p.error);
 p.onsuccess=()=>{const t=p.result.transaction('v',modo),r=f(t.objectStore('v'));t.oncomplete=()=>{p.result.close();si(r.result)};t.onerror=t.onabort=()=>{p.result.close();no(t.error)}}});
 let videoVisto;
-async function ponerVideo(){const id=leer('video',0);if(id===videoVisto)return;videoVisto=id;const v=$('video_fondo');
+async function ponerVideo(){const id=document.hidden?0:leer('video',0);if(id===videoVisto)return;videoVisto=id;const v=$('video_fondo');
 let b=null;if(id)try{b=await almacen('readonly',s=>s.get(1))}catch(e){console.log(e)}
 if(v.src)URL.revokeObjectURL(v.src);v.hidden=!b;if(b){v.src=URL.createObjectURL(b);v.muted=true;v.play().catch(e=>console.log(e))}else{v.removeAttribute('src');v.load()}}
 const quitarVideo=()=>{if(!leer('video',0))return;poner('video',0);ponerVideo();almacen('readwrite',s=>s.delete(1)).catch(e=>console.log(e))};
 $('video').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>60e6)return alert('El video debe pesar menos de 60 MB');
 try{await almacen('readwrite',s=>s.put(f,1));poner('video',Date.now());ponerVideo()}catch(x){alert('No se pudo guardar el video')}};
 ['original','degradados','restablecer'].forEach(k=>$(k).addEventListener('click',quitarVideo));$('foto').addEventListener('change',quitarVideo);
-window.addEventListener('storage',ponerVideo);document.addEventListener('visibilitychange',()=>{const v=$('video_fondo');if(!v.src)return;if(document.hidden)v.pause();else v.play().catch(()=>{})});
+window.addEventListener('storage',ponerVideo);
+function ritmo(){const v=$('video_fondo'),c=document.body.classList;if(!v.src)return;if(document.hidden||c.contains('privada')||c.contains('escribiendo'))v.pause();else if(v.paused)v.play().catch(()=>{})}
+document.addEventListener('visibilitychange',ritmo);$('video_fondo').addEventListener('playing',ritmo);
+new MutationObserver(ritmo).observe(document.body,{attributes:true,attributeFilter:['class']});
+$('yt').checked=leer('yt',false);$('yt').onchange=()=>poner('yt',$('yt').checked);
 ponerVideo();

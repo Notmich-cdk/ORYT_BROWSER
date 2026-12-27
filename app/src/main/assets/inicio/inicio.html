@@ -140,6 +140,9 @@ body.seccion #cuenta,body.privada #cuenta{display:none}
 #frase:not(:empty)::before{content:none}
 body.privada #beta,body.escribiendo #beta{display:none}
 #video_fondo{object-fit:cover}body.privada #video_fondo{display:none}
+#galeria .caja_g{display:grid;grid-template-columns:1fr 1fr;gap:8px}#galeria .caja_g>b,#galeria .caja_g>button:last-child{grid-column:1/-1}
+#galeria .caja_g .op{touch-action:none;margin:0;text-align:center}
+.sombra_w{position:fixed;z-index:30;width:172px;padding:18px 0;border-radius:18px;background:#303134dd;border:2px dashed var(--acento);text-align:center;pointer-events:none}
 </style><link rel="stylesheet" href="widgets.css"></head><body>
 <div id="foto_fondo" hidden></div><video id="video_fondo" muted loop playsinline autoplay hidden></video><div id="noche"></div>
 <div id="app">
@@ -153,6 +156,7 @@ body.privada #beta,body.escribiendo #beta{display:none}
 <label class="op">Usar una foto como fondo<input id="foto" type="file" accept="image/*" hidden></label>
 <p style="border:0">Posición del buscador</p><div style="display:flex;gap:8px"><button class="op" data-pos="arriba">Arriba</button><button class="op" data-pos="medio">En medio</button><button class="op" data-pos="abajo">Abajo</button></div>
 <label class="op">Usar un video como fondo animado<input id="video" type="file" accept="video/*" hidden></label>
+<label class="op"><input id="yt" type="checkbox"> Ver mi fondo detrás de YouTube (experimental)</label>
 <button class="op" id="original">Quitar fondo</button>
 <button class="op" id="cambiar">Cambiar ciudad del clima</button>
 <button class="op" id="oscurecer">Modo oscuro del inicio</button>
