@@ -117,6 +117,7 @@ public class MainActivity extends Activity {
         direccion.setSingleLine();
         direccion.setSelectAllOnFocus(true);
         direccion.setImeOptions(EditorInfo.IME_ACTION_GO);
+        direccion.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         direccion.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             public boolean onEditorAction(TextView v, int id, KeyEvent e) {
                 String total = calcular(v.getText().toString());
@@ -154,13 +155,16 @@ public class MainActivity extends Activity {
         });
         Button cuantas = boton("", new Runnable() { public void run() { abrirCuadricula(); } });
         cuantas.setContentDescription("Ver pestañas");
-        android.graphics.drawable.GradientDrawable cuadro = redondo(Color.TRANSPARENT, 6);
-        cuadro.setStroke(dp(2), TEXTO);
-        android.graphics.drawable.LayerDrawable cuatro = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {
-                cuadro, new android.graphics.drawable.ColorDrawable(TEXTO), new android.graphics.drawable.ColorDrawable(TEXTO)});
-        cuatro.setLayerInset(0, dp(12), dp(11), dp(12), dp(11));
-        cuatro.setLayerInset(1, dp(22), dp(11), dp(22), dp(11));
-        cuatro.setLayerInset(2, dp(12), dp(21), dp(12), dp(21));
+        android.graphics.drawable.GradientDrawable[] piezas = new android.graphics.drawable.GradientDrawable[4];
+        for (int i = 0; i < 4; i++) {
+            piezas[i] = redondo(Color.TRANSPARENT, 3);
+            piezas[i].setStroke(dp(2), TEXTO);
+        }
+        android.graphics.drawable.LayerDrawable cuatro = new android.graphics.drawable.LayerDrawable(piezas);
+        for (int i = 0; i < 4; i++) {
+            int colu = i % 2, filaC = i / 2;
+            cuatro.setLayerInset(i, dp(12 + colu * 12), dp(11 + filaC * 12), dp(22 - colu * 12), dp(23 - filaC * 12));
+        }
         cuantas.setBackground(cuatro);
         botonBajando = new ImageView(this);
         botonBajando.setImageResource(getResources().getIdentifier("m_descargas", "drawable", getPackageName()));
@@ -506,12 +510,21 @@ public class MainActivity extends Activity {
         f.vista.sesion.getCompositorController().setClearColor(Color.TRANSPARENT);
         f.vista.setSession(f.vista.sesion);
         f.caja.addView(f.vista);
+        transparentar(f.vista);
+        f.vista.post(() -> transparentar(f.vista));
         capaFlotas.addView(f.caja, new FrameLayout.LayoutParams(-2, -2));
         medirFlota(f);
         f.vista.loadUrl(WIDGET + "?id=" + f.id + "&t=" + f.tipo + "&s=" + f.escala + (nuevo ? "&n=1" : ""));
         f.caja.setAlpha(0f);
         f.caja.animate().alpha(1f).setDuration(220);
         verFlotas();
+    }
+
+    private void transparentar(View v) {
+        if (v instanceof android.view.TextureView) ((android.view.TextureView) v).setOpaque(false);
+        if (v instanceof android.view.ViewGroup)
+            for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++)
+                transparentar(((android.view.ViewGroup) v).getChildAt(i));
     }
 
     private void pintarPin(Flota f) {
@@ -559,7 +572,7 @@ public class MainActivity extends Activity {
 
     private void menuFlota(final Flota f) {
         final String[] ops = {f.solo == null ? "Mostrar solo en esta pestaña" : "Mostrar en todas las pestañas",
-                "Cambiar entre cristal y sólido", "Regresarlo al inicio"};
+                "Cambiar entre cristal y sólido", "Quitar widget"};
         new android.app.AlertDialog.Builder(this)
                 .setTitle(nombreWidget(f.tipo))
                 .setItems(ops, new android.content.DialogInterface.OnClickListener() {
@@ -570,8 +583,12 @@ public class MainActivity extends Activity {
                             guardarFlotas();
                         } else if (i == 1) f.vista.llamar("alternarVidrio");
                         else {
-                            quitarFlota(f);
-                            enviarDatos(web);
+                            f.vista.llamar("borrar");
+                            f.caja.setVisibility(View.GONE);
+                            f.caja.postDelayed(() -> {
+                                if (flotas.contains(f)) quitarFlota(f);
+                                enviarDatos(web);
+                            }, 300);
                         }
                     }
                 })
@@ -1328,7 +1345,7 @@ public class MainActivity extends Activity {
     }
 
     private void mostrarDireccion(String u) {
-        direccion.setText(u == null || interna(u) ? "" : u);
+        direccion.setText(u == null || interna(u) ? "" : u.replaceFirst("^https://(www\\.)?", ""));
         boolean privada = privadas.contains(web);
         direccion.setHint(privada ? "Pestaña privada" : "Buscar o escribir una dirección");
         ajustarBarra(u == null || interna(u));
@@ -2096,29 +2113,75 @@ public class MainActivity extends Activity {
     }
 
     private void mostrarLista(final String clave) {
-        final ArrayList<String> titulos = new ArrayList<String>(), direcciones = new ArrayList<String>();
+        final android.app.Dialog hoja = new android.app.Dialog(this);
+        hoja.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        LinearLayout todo = new LinearLayout(this);
+        todo.setOrientation(LinearLayout.VERTICAL);
+        todo.setBackground(redondo(PANEL, 24));
+        todo.setPadding(dp(8), dp(10), dp(8), dp(8));
+        TextView nombre = renglon(Character.toUpperCase(clave.charAt(0)) + clave.substring(1), 20, TEXTO);
+        nombre.setTypeface(Typeface.DEFAULT_BOLD);
+        todo.addView(nombre);
+        LinearLayout filas = new LinearLayout(this);
+        filas.setOrientation(LinearLayout.VERTICAL);
+        java.util.HashSet<String> vistas = new java.util.HashSet<String>();
         try {
             JSONArray lista = new JSONArray(getPreferences(MODE_PRIVATE).getString(clave, "[]"));
             for (int i = 0; i < lista.length(); i++) {
-                String t = lista.getJSONArray(i).getString(0), u = lista.getJSONArray(i).getString(1);
-                titulos.add(t.length() == 0 || "null".equals(t) ? u : t);
-                direcciones.add(u);
+                String t = lista.getJSONArray(i).getString(0);
+                final String u = lista.getJSONArray(i).getString(1);
+                if (!vistas.add(u)) continue;
+                String sitio = u.startsWith("content://") ? "En tu teléfono" : Uri.parse(u).getHost();
+                LinearLayout fila = new LinearLayout(this);
+                fila.setOrientation(LinearLayout.VERTICAL);
+                fila.setPadding(0, dp(4), 0, dp(4));
+                fila.addView(renglon(t.length() == 0 || "null".equals(t) ? u : t, 15, TEXTO));
+                fila.addView(renglon(sitio == null ? u : sitio.replaceFirst("^www\\.", ""), 12, con(TEXTO, 150)));
+                fila.setOnClickListener(v -> {
+                    hoja.dismiss();
+                    if (clave.equals("descargas")) abrirDescarga(u);
+                    else web.loadUrl(u);
+                });
+                android.util.TypedValue onda = new android.util.TypedValue();
+                getTheme().resolveAttribute(android.R.attr.selectableItemBackground, onda, true);
+                fila.setBackgroundResource(onda.resourceId);
+                filas.addView(fila);
             }
         } catch (JSONException e) {
             android.util.Log.w("nav", e);
         }
-        android.app.AlertDialog.Builder caja = new android.app.AlertDialog.Builder(this,
-                android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(Character.toUpperCase(clave.charAt(0)) + clave.substring(1))
-                .setNegativeButton("Cerrar", null);
-        if (titulos.isEmpty()) caja.setMessage("Todavía no hay nada aquí");
-        else caja.setItems(titulos.toArray(new String[0]), (d, i) -> {
-            if (clave.equals("descargas")) abrirDescarga(direcciones.get(i));
-            else web.loadUrl(direcciones.get(i));
-        });
-        android.app.AlertDialog dialogo = caja.create();
-        dialogo.getWindow().setGravity(android.view.Gravity.BOTTOM);
-        dialogo.show();
+        if (vistas.isEmpty()) filas.addView(renglon("Todavía no hay nada aquí", 15, con(TEXTO, 150)));
+        android.widget.ScrollView rollo = new android.widget.ScrollView(this);
+        rollo.addView(filas);
+        todo.addView(rollo, new LinearLayout.LayoutParams(-1, 0, 1f));
+        LinearLayout abajo = new LinearLayout(this);
+        abajo.addView(boton("Borrar todo", () -> new android.app.AlertDialog.Builder(this)
+                .setMessage("¿Borrar toda la lista?")
+                .setPositiveButton("Borrar", (d, i) -> {
+                    getPreferences(MODE_PRIVATE).edit().remove(clave).apply();
+                    hoja.dismiss();
+                })
+                .setNegativeButton("Cancelar", null).show()), new LinearLayout.LayoutParams(0, dp(46), 1f));
+        abajo.addView(boton("Cerrar", () -> hoja.dismiss()), new LinearLayout.LayoutParams(0, dp(46), 1f));
+        todo.addView(abajo);
+        hoja.setContentView(todo);
+        hoja.show();
+        android.view.Window v = hoja.getWindow();
+        v.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        v.setGravity(android.view.Gravity.BOTTOM);
+        v.setLayout(-1, getResources().getDisplayMetrics().heightPixels * 2 / 3);
+        v.setWindowAnimations(android.R.style.Animation_InputMethod);
+    }
+
+    private TextView renglon(String texto, int talla, int color) {
+        TextView t = new TextView(this);
+        t.setText(texto);
+        t.setTextSize(talla);
+        t.setTextColor(color);
+        t.setSingleLine();
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setPadding(dp(14), dp(4), dp(14), 0);
+        return t;
     }
 
     private void seccion(String nombre) {

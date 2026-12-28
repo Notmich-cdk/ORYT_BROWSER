@@ -15,3 +15,5 @@ window.revisar=()=>{if(firma()!==visto){const s=escalaW;pintar();escalar(s)}else
 window.alternarVidrio=()=>{if(!mio)return;mio.v=!esCristal(mio);salvar(mio);visto='';revisar()};
 window.addEventListener('storage',()=>{if(!document.activeElement||!['TEXTAREA','INPUT'].includes(document.activeElement.tagName))revisar()});
 pintar();
+
+window.borrar=()=>poner('wg',leer('wg',[]).filter(o=>o.id!==id));

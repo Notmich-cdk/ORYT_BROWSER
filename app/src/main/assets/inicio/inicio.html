@@ -145,6 +145,8 @@ body.privada #beta,body.escribiendo #beta{display:none}
 .sombra_w{position:fixed;z-index:30;width:172px;padding:18px 0;border-radius:18px;background:#303134dd;border:2px dashed var(--acento);text-align:center;pointer-events:none}
 #rueda{position:relative;width:190px;height:190px;margin:10px auto;border-radius:50%;touch-action:none;background:radial-gradient(closest-side,#fff,#fff0),conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red);box-shadow:0 0 0 5px #fff,0 6px 20px #0008}
 #rueda i{position:absolute;width:18px;height:18px;margin:-11px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 4px #000;left:50%;top:50%}#luz{width:100%}
+body.sin-frase #frase,body.sin-marca #inicio>img,body.sin-marca #inicio h1,body.sin-marca #beta{display:none}
+body.quieto *{animation:none!important;transition:none!important}
 </style><link rel="stylesheet" href="widgets.css"></head><body>
 <div id="foto_fondo" hidden></div><video id="video_fondo" muted loop playsinline autoplay hidden></video><div id="noche"></div>
 <div id="app">
@@ -165,6 +167,7 @@ body.privada #beta,body.escribiendo #beta{display:none}
 <button class="op" id="oscurecer">Modo oscuro del inicio</button>
 <button class="op" id="quitar">Quitar mis accesos añadidos</button>
 <h2>Color</h2><div id="colores"></div>
+<h2>Más ajustes</h2><div id="masajustes"></div>
 <h2>Tu color</h2><div id="rueda"><i></i></div><input id="luz" type="range" min="35" max="100" value="100" aria-label="Brillo">
 <h2>Temas completos</h2><div id="temas" class="trio" style="flex-wrap:wrap"></div>
 <h2>Fondos de color</h2><div id="degradados" class="fila_c"></div>

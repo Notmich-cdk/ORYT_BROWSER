@@ -281,3 +281,7 @@ $('rueda').onpointermove=e=>{if($('rueda').hasPointerCapture(e.pointerId))girar(
 $('rueda').onpointerup=guardarColor;$('luz').oninput=mezclar;$('luz').onchange=guardarColor;
 // Entrada suave al volver al inicio
 document.addEventListener('visibilitychange',()=>{const e=$('inicio');if(!document.hidden&&e&&!matchMedia('(prefers-reduced-motion:reduce)').matches)e.animate([{opacity:.3,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})});
+// Más ajustes del inicio
+[['sin-frase','Ocultar la frase'],['sin-marca','Ocultar el venado y el nombre'],['quieto','Sin animaciones']].forEach(([k,n])=>{
+const l=nodo('label','op'),c=nodo('input');c.type='checkbox';c.checked=leer(k,false);document.body.classList.toggle(k,c.checked);
+c.onchange=()=>{poner(k,c.checked);document.body.classList.toggle(k,c.checked)};l.append(c,' '+n);$('masajustes').append(l)});
