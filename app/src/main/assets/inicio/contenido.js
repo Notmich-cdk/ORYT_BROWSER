@@ -7,11 +7,12 @@ if (window === top && /^((www|myaccount)\.)?google\.com$/.test(location.hostname
     if (!img) { if (++intentos < 10) setTimeout(buscar, 1000); return; }
     const nombre = (cuenta.getAttribute('aria-label') || '').replace(/^[^:]*:\s*/, '').split(/[\n(]/)[0].trim();
     let foto = img.src;
+    const correo = ((cuenta.getAttribute('aria-label') || '').match(/[^\s()<>]+@[^\s()<>]+/) || [''])[0];
     try {
       const blob = await (await fetch(foto)).blob();
       if (blob.type.startsWith('image/')) foto = await new Promise(r => { const l = new FileReader(); l.onload = () => r(l.result); l.readAsDataURL(blob); });
     } catch (e) { console.log(e); }
-    browser.runtime.sendNativeMessage('app', { perfil: { foto, nombre } });
+    browser.runtime.sendNativeMessage('app', { perfil: { foto, nombre, correo } });
   };
   buscar();
 }

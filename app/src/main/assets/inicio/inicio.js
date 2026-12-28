@@ -54,7 +54,7 @@ window.cargarTendencias=t=>{temas=t;pintarSug()};
 window.cargarSugerencias=(q,l)=>{guardadas.set(q,l);if(escrito().toLowerCase().startsWith(q.toLowerCase())){propuestas=l;pintarSug()}};
 let huella='';
 window.cargarDatos=d=>{const h=['color','foto','oscuro','posicion','ver','accesos','logo','nombre','mifrase','forma','h12','sombra','borroso','letra','busc','reloj','vidrio'].map(k=>{try{return localStorage.getItem(k)}catch(e){return ''}}).join('|');
-if(h!==huella){huella=h;todo()}flotan=d.flotantes||[];perfil(d.perfil_foto,d.perfil_nombre);pintarWidgets();margen(d.margen);document.body.classList.toggle('privada',!!d.privada);document.body.classList.toggle('claro',!!d.claro);ajustes(d);datos=d;if(!$('panel').hidden&&document.querySelector('[data-v=historial].activo'))setTimeout(()=>{$('panel').textContent='';historial($('panel'))});motor=d.url;$('q').placeholder='Buscar con '+d.motor};
+if(h!==huella){huella=h;todo()}flotan=d.flotantes||[];perfil(d.perfil_foto,d.perfil_nombre);pintarCuentas(d.cuentas||[]);pintarWidgets();margen(d.margen);document.body.classList.toggle('privada',!!d.privada);document.body.classList.toggle('claro',!!d.claro);ajustes(d);datos=d;if(!$('panel').hidden&&document.querySelector('[data-v=historial].activo'))setTimeout(()=>{$('panel').textContent='';historial($('panel'))});motor=d.url;$('q').placeholder='Buscar con '+d.motor};
 // Fondos japoneses dibujados en SVG: sol, Fuji, torii y pétalos
 function japon(k){const [a,b,s,m]={jp0:['#3b1c6e','#ff7a59','#ffd166','#2b2d6e'],jp1:['#7ec8f2','#ffc2d9','#ff5d73','#5b6fb5'],jp2:['#070b2a','#3a2a7a','#f4f1ff','#1b1f4d']}[k]||['#3b1c6e','#ff7a59','#ffd166','#2b2d6e'];
 let p='';for(let i=0;i<34;i++)p+=`<ellipse cx="${i*97%400}" cy="${i*173%800}" rx="5" ry="3" fill="#ffb7cf" transform="rotate(${i*47%180} ${i*97%400} ${i*173%800})"/>`;
@@ -292,3 +292,16 @@ const l=nodo('label','op'),c=nodo('input');c.type='checkbox';c.checked=leer(k,fa
 c.onchange=()=>{poner(k,c.checked);document.body.classList.toggle(k,c.checked)};l.append(c,' '+n);$('masajustes').append(l)});
 
 document.querySelectorAll('[data-jp]').forEach(b=>b.onclick=()=>{poner('foto',b.dataset.jp);fondo(b.dataset.jp)});
+
+// Cuentas de Google que ORYT ha visto en google.com: fila en el menú y lista con detalles
+function avatar(c,t){const e=document.createElement(t);e.className='av_g';const letra=(c.nombre||c.correo||'?')[0].toUpperCase();
+if(c.foto){const i=new Image();i.alt=c.nombre||'';i.src=c.foto;i.onerror=()=>{e.textContent=letra};e.append(i)}else e.textContent=letra;return e}
+function pintarCuentas(lista){const f=$('cuentas');f.textContent='';const ver=()=>{lateral(false);misCuentas(lista)};
+lista.forEach(c=>{const b=avatar(c,'button');b.onclick=ver;f.append(b)});
+const mas=document.createElement('button');mas.textContent='⋯';mas.setAttribute('aria-label','Ver mis cuentas');mas.onclick=ver;f.append(mas)}
+function misCuentas(lista){const fondoM=el('div'),caja=el('div');fondoM.id='mis';fondoM.onclick=e=>{if(e.target===fondoM)fondoM.remove()};
+caja.append(el('b','',`Cuentas de Google vistas: ${lista.length}`));
+lista.forEach(c=>{const f=el('div','fila'),t=el('div');f.style.marginTop='10px';t.append(el('b','',c.nombre||'Sin nombre'),el('small','',c.correo||'google.com'));f.append(avatar(c,'span'),t);caja.append(f)});
+[['Dónde has usado tu cuenta','https://myaccount.google.com/connections'],['Añadir o cambiar de cuenta','https://accounts.google.com/AccountChooser']].forEach(([n,u])=>{
+const b=el('button','op',n);b.onclick=()=>location.href=u;caja.append(b)});
+const x=el('button','op','Cerrar');x.onclick=()=>fondoM.remove();caja.append(x);fondoM.append(caja);document.body.append(fondoM)}

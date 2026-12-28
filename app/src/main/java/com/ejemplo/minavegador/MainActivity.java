@@ -155,16 +155,13 @@ public class MainActivity extends Activity {
         });
         Button cuantas = boton("", new Runnable() { public void run() { abrirCuadricula(); } });
         cuantas.setContentDescription("Ver pestañas");
-        android.graphics.drawable.GradientDrawable[] piezas = new android.graphics.drawable.GradientDrawable[4];
-        for (int i = 0; i < 4; i++) {
-            piezas[i] = redondo(Color.TRANSPARENT, 3);
-            piezas[i].setStroke(dp(2), TEXTO);
-        }
-        android.graphics.drawable.LayerDrawable cuatro = new android.graphics.drawable.LayerDrawable(piezas);
-        for (int i = 0; i < 4; i++) {
-            int colu = i % 2, filaC = i / 2;
-            cuatro.setLayerInset(i, dp(12 + colu * 12), dp(11 + filaC * 12), dp(22 - colu * 12), dp(23 - filaC * 12));
-        }
+        android.graphics.drawable.GradientDrawable atras = redondo(Color.TRANSPARENT, 4), frente = redondo(BARRA, 4);
+        atras.setStroke(dp(2), TEXTO);
+        frente.setStroke(dp(2), TEXTO);
+        android.graphics.drawable.LayerDrawable cuatro = new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[] {atras, frente});
+        cuatro.setLayerInset(0, dp(18), dp(12), dp(14), dp(18));
+        cuatro.setLayerInset(1, dp(13), dp(17), dp(19), dp(13));
         cuantas.setBackground(cuatro);
         botonBajando = new ImageView(this);
         botonBajando.setImageResource(getResources().getIdentifier("m_descargas", "drawable", getPackageName()));
@@ -897,8 +894,7 @@ public class MainActivity extends Activity {
         android.graphics.drawable.GradientDrawable marco = redondo(cTarjeta(), 7);
         marco.setStroke(dp(2), cTexto());
         cuentaTabs.setBackground(marco);
-        arriba.addView(cuentaTabs, new FrameLayout.LayoutParams(dp(28), dp(28), android.view.Gravity.CENTER));
-        final Button menuTabs = boton("⋮", null);
+                final Button menuTabs = boton("⋮", null);
         menuTabs.setTextColor(cTexto());
         menuTabs.setOnClickListener(v -> {
             PopupMenu m = new PopupMenu(this, menuTabs);
@@ -921,6 +917,9 @@ public class MainActivity extends Activity {
         filasTabs.setPadding(dp(6), dp(6), dp(6), dp(6));
         rollo.addView(filasTabs);
         cuadricula.addView(rollo, new LinearLayout.LayoutParams(-1, 0, 1f));
+        FrameLayout pie = new FrameLayout(this);
+        pie.addView(cuentaTabs, new FrameLayout.LayoutParams(dp(36), dp(36), android.view.Gravity.CENTER));
+        cuadricula.addView(pie, new LinearLayout.LayoutParams(-1, dp(64)));
 
         animarTabs = true;
         llenarCuadricula();
@@ -1002,6 +1001,24 @@ public class MainActivity extends Activity {
             tarjeta.addView(foto, new LinearLayout.LayoutParams(-1, altoFoto));
             View.OnClickListener ir = v -> { elegir(w); cerrarCuadricula(); };
             tarjeta.setOnClickListener(ir);
+            // Mantén presionada una pestaña y suéltala sobre otra para moverla
+            tarjeta.setOnLongClickListener(v -> v.startDragAndDrop(null, new View.DragShadowBuilder(v), w, 0));
+            tarjeta.setOnDragListener((v, ev) -> {
+                int accion = ev.getAction();
+                if (accion == android.view.DragEvent.ACTION_DRAG_ENTERED) v.animate().scaleX(.93f).scaleY(.93f).setStartDelay(0).setDuration(120);
+                if (accion == android.view.DragEvent.ACTION_DRAG_EXITED || accion == android.view.DragEvent.ACTION_DRAG_ENDED)
+                    v.animate().scaleX(1f).scaleY(1f).setStartDelay(0).setDuration(120);
+                if (accion == android.view.DragEvent.ACTION_DROP && ev.getLocalState() instanceof Pagina) {
+                    Pagina origen = (Pagina) ev.getLocalState();
+                    int destino = paginas.indexOf(w);
+                    if (origen != w && destino >= 0 && paginas.remove(origen)) {
+                        paginas.add(destino, origen);
+                        pintarPestanas();
+                        filasTabs.post(() -> { if (cuadricula != null) llenarCuadricula(); });
+                    }
+                }
+                return true;
+            });
             LinearLayout.LayoutParams lt = new LinearLayout.LayoutParams(0, -2, 1f);
             lt.setMargins(dp(6), dp(6), dp(6), dp(6));
             fila.addView(tarjeta, lt);
@@ -1567,6 +1584,20 @@ public class MainActivity extends Activity {
         String nombre = p.optString("nombre");
         getPreferences(MODE_PRIVATE).edit().putString("g_perfil_foto", foto)
                 .putString("g_perfil_nombre", nombre.length() > 60 ? nombre.substring(0, 60) : nombre).apply();
+        String correo = p.optString("correo");
+        if (correo.length() > 100) correo = "";
+        String clave = correo.length() > 0 ? correo : nombre;
+        if (clave.length() == 0) return;
+        try {
+            JSONArray antes = new JSONArray(getPreferences(MODE_PRIVATE).getString("g_cuentas", "[]"));
+            JSONArray nuevas = new JSONArray().put(new JSONObject().put("clave", clave).put("correo", correo)
+                    .put("nombre", nombre.length() > 60 ? nombre.substring(0, 60) : nombre).put("foto", foto));
+            for (int i = 0; i < antes.length() && nuevas.length() < 6; i++)
+                if (!clave.equals(antes.getJSONObject(i).optString("clave"))) nuevas.put(antes.getJSONObject(i));
+            getPreferences(MODE_PRIVATE).edit().putString("g_cuentas", nuevas.toString()).apply();
+        } catch (JSONException e) {
+            android.util.Log.w("nav", e);
+        }
     }
 
     private String resumirUrl; // página de la que se pidió resumen
@@ -1996,7 +2027,7 @@ public class MainActivity extends Activity {
             new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Cómo usar ORYT BROWSER")
                     .setMessage("• Buscar: toca la barra de arriba, escribe y pulsa Enter.\n\n"
                             + "• Regresar: toca la flecha ←.\n\n"
-                            + "• Ver tus pestañas: toca el cuadro de cuatro partes.\n\n"
+                            + "• Ver tus pestañas: toca los dos cuadritos.\n\n"
                             + "• Abrir otra pestaña: toca + junto a las pestañas.\n\n"
                             + "• Cerrar una: toca su ×.\n\n"
                             + "• Actualizar: con la página hasta arriba, desliza el dedo hacia abajo.\n\n"
@@ -2499,7 +2530,7 @@ public class MainActivity extends Activity {
             p.edit().putBoolean("cookies", si).apply();
             aplicarMotor();
         } else if (que.equals("borrar-cookies")) {
-            p.edit().remove("g_perfil_foto").remove("g_perfil_nombre").apply();
+            p.edit().remove("g_perfil_foto").remove("g_perfil_nombre").remove("g_cuentas").apply();
             motorWeb.getStorageController().clearData(StorageController.ClearFlags.COOKIES);
             avisar("Cookies borradas");
         } else if (que.equals("borrar-cache")) {
@@ -2549,6 +2580,7 @@ public class MainActivity extends Activity {
             todo.put("x_oscuro", getPreferences(MODE_PRIVATE).getBoolean("x_oscuro", false));
             todo.put("x_letra", getPreferences(MODE_PRIVATE).getBoolean("x_letra", false));
             todo.put("privada", privadas.contains(w));
+            todo.put("cuentas", new JSONArray(getPreferences(MODE_PRIVATE).getString("g_cuentas", "[]")));
             todo.put("perfil_foto", getPreferences(MODE_PRIVATE).getString("g_perfil_foto", ""));
             todo.put("perfil_nombre", getPreferences(MODE_PRIVATE).getString("g_perfil_nombre", ""));
             JSONArray fuera = new JSONArray();

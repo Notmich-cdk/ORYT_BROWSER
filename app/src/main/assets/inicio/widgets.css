@@ -29,3 +29,12 @@ button{transition:transform .14s cubic-bezier(.2,.8,.2,1),background-color .2s}b
 .claro{background:transparent;border:1px solid #ffffff26;border-radius:20px;text-shadow:0 1px 4px #000c}body.desenfoque .w.claro{background:transparent}
 .f_sem{text-align:center;font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:.75}.f_num{text-align:center;font-size:54px;font-weight:700;line-height:1.1}
 .favs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.favs a{aspect-ratio:1;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-decoration:none}
+
+/* Cabecera alineada */
+body:not(.seccion) header{align-items:center;gap:8px}
+body:not(.seccion) header>div:not([id]),body:not(.seccion) #clima{height:52px;display:flex;flex-direction:column;justify-content:center;padding:0 12px;border-radius:14px;background:#1a1c21cc;border:1px solid #ffffff1f;line-height:1.2}
+body:not(.seccion) #hora{font-size:24px}body:not(.seccion) #fecha{font-size:12px}
+body:not(.seccion) #mas_w{margin-left:auto}
+body.claro:not(.seccion) header>div:not([id]){background:#fffffff2;border-color:#ddd8d2}
+body.claro header>div #hora,body.claro header>div #fecha{color:#1c1d21;text-shadow:none}
+body:not(.seccion) #beta{border:0;background:none}

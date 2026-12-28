@@ -175,6 +175,15 @@ body.claro :is(.fila,.cambio,.filtro,#lateral button.activo){background:#efebe6;
 body.claro #q{color:#1c1d21}body.claro .caja h2{color:#5d5f66}
 body.claro.seccion :is(#volver,#titulo){color:#1c1d21;text-shadow:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body:not(.seccion) header{align-items:center;gap:10px;margin-top:10px}
+body:not(.seccion) header>div,body:not(.seccion) #clima{height:56px;display:flex;flex-direction:column;justify-content:center;border-radius:16px;padding:0 14px;background:#1a1c21cc;border:1px solid #ffffff1f;line-height:1.25}
+body:not(.seccion) #clima{color:#fff;align-items:flex-end}#hora{font-size:26px!important}#fecha{font-size:12px!important}
+#cuentas{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:14px 8px 4px;border-top:1px solid #8884;margin-top:8px;flex:none}
+#cuentas button,#lateral #cuentas button{flex:none;width:40px;height:40px;padding:0;border-radius:50%;overflow:hidden;background:#4a4d55;color:#fff;justify-content:center;display:flex;align-items:center}
+.av_g img{width:100%;height:100%;object-fit:cover}
+#mis{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:flex-end}
+#mis>div{width:100%;max-height:75%;overflow:auto;background:#1a1c21;color:#fff;border-radius:22px 22px 0 0;padding:18px}
+#mis .fila{background:#262930}#mis .av_g{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;background:#4a4d55;display:flex;align-items:center;justify-content:center}
 </style><link rel="stylesheet" href="widgets.css"></head><body>
 <div id="foto_fondo" hidden></div><video id="video_fondo" muted loop playsinline autoplay hidden></video><div id="noche"></div>
 <div id="app">
@@ -182,7 +191,7 @@ body.claro.seccion :is(#volver,#titulo){color:#1c1d21;text-shadow:none}
 <button type="button" id="mas_w" aria-label="Añadir widget">＋</button><button id="clima"><span id="temp">-- °C</span><small id="ciudad"></small></button><button type="button" id="cuenta" aria-label="Cuenta de Bing"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button></header>
 <main>
 <section id="inicio">
-<img src="logo.webp" alt="" width="104"><h1>ORYT BROWSER</h1><span id="beta">Beta 1.0</span><p id="aviso"><b>Pestaña privada</b><br>No se guarda historial ni se recupera al cerrar. Las cookies y sesiones se comparten con tus otras pestañas, y tu red todavía puede ver lo que visitas.</p><button id="frase"></button></section>
+<img src="logo.webp" alt="" width="104"><h1>ORYT BROWSER</h1><p id="aviso"><b>Pestaña privada</b><br>No se guarda historial ni se recupera al cerrar. Las cookies y sesiones se comparten con tus otras pestañas, y tu red todavía puede ver lo que visitas.</p><button id="frase"></button></section>
 <section id="panel" class="caja" hidden></section>
 <section id="config" class="caja" hidden>
 <label class="op">Usar una foto como fondo<input id="foto" type="file" accept="image/*" hidden></label>
@@ -257,6 +266,6 @@ body.claro.seccion :is(#volver,#titulo){color:#1c1d21;text-shadow:none}
 <div id="velo" hidden></div>
 <aside id="lateral" hidden>
 <button data-v="inicio" class="activo"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7 M6 10v10h12V10"/></svg>Inicio</button><button data-v="historial"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 .01 0z M12 7v5l4 2"/></svg>Historial</button><button data-v="marcadores"><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Marcadores</button><button data-v="descargas"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"/></svg>Descargas</button><button data-v="config"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h9 M17 7h3 M4 17h3 M11 17h9 M15 5v4 M9 15v4"/></svg>Personalización</button><button data-v="ajustes">Ajustes</button>
-<button id="luna"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/></svg>Modo oscuro</button></aside>
+<div id="cuentas"></div><button id="luna"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/></svg>Modo oscuro</button></aside>
 <script src="widgets.js"></script>
 <script src="inicio.js"></script><script src="puente.js"></script></body></html>
