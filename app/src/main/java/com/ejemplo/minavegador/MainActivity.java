@@ -2095,13 +2095,43 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    private void mostrarLista(final String clave) {
+        final ArrayList<String> titulos = new ArrayList<String>(), direcciones = new ArrayList<String>();
+        try {
+            JSONArray lista = new JSONArray(getPreferences(MODE_PRIVATE).getString(clave, "[]"));
+            for (int i = 0; i < lista.length(); i++) {
+                String t = lista.getJSONArray(i).getString(0), u = lista.getJSONArray(i).getString(1);
+                titulos.add(t.length() == 0 || "null".equals(t) ? u : t);
+                direcciones.add(u);
+            }
+        } catch (JSONException e) {
+            android.util.Log.w("nav", e);
+        }
+        android.app.AlertDialog.Builder caja = new android.app.AlertDialog.Builder(this,
+                android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(Character.toUpperCase(clave.charAt(0)) + clave.substring(1))
+                .setNegativeButton("Cerrar", null);
+        if (titulos.isEmpty()) caja.setMessage("Todavía no hay nada aquí");
+        else caja.setItems(titulos.toArray(new String[0]), (d, i) -> {
+            if (clave.equals("descargas")) abrirDescarga(direcciones.get(i));
+            else web.loadUrl(direcciones.get(i));
+        });
+        android.app.AlertDialog dialogo = caja.create();
+        dialogo.getWindow().setGravity(android.view.Gravity.BOTTOM);
+        dialogo.show();
+    }
+
     private void seccion(String nombre) {
         if (INICIO.equals(web.getUrl())) {
             enviarDatos(web);
             web.llamar("verSeccion", nombre);
         } else {
-            seccionPendiente = nombre;
-            nueva(INICIO);
+            if (nombre.equals("historial") || nombre.equals("marcadores") || nombre.equals("descargas")) {
+                mostrarLista(nombre);
+            } else {
+                seccionPendiente = nombre;
+                nueva(INICIO);
+            }
         }
     }
 

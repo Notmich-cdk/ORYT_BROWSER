@@ -156,6 +156,7 @@ m('#degradados button',b=>leer('foto',null)===`linear-gradient(160deg,${b.getAtt
 m('[data-pos]',b=>b.dataset.pos===leer('posicion','medio'));m('[data-f]',b=>b.dataset.f===leer('forma','circulo'));
 m('[data-letra]',b=>b.dataset.letra===leer('letra','normal'));m('[data-busc]',b=>b.dataset.busc===leer('busc','solido'))}
 function vidrio(){const c=$('vidrio');c.textContent='';interruptor(c,'Desenfocar lo que hay detrás de los widgets',leer('desenfoque',false),()=>{poner('desenfoque',!leer('desenfoque',false));document.body.classList.toggle('desenfoque',leer('desenfoque',false));vidrio()});
+interruptor(c,'Widgets transparentes',leer('vidrio',true)==='t',()=>{poner('vidrio',leer('vidrio',true)==='t'?true:'t');vidrio();ultimo='';pintarWidgets()});
 interruptor(c,'Widgets de cristal',leer('vidrio',true),()=>{poner('vidrio',!leer('vidrio',true));
 poner('wg',leer('wg',[]).map(w=>{delete w.v;return w}));vidrio();pintarWidgets();nativo('vidrio')})}
 function todo(){color(leer('color','#c3b7fa'));fondo(leer('foto',null));document.body.classList.toggle('oscuro',leer('oscuro',false));accesos();posicion(leer('posicion','medio'));visibles();estilo();reloj();
@@ -196,10 +197,10 @@ const x=nodo('button','op','Cancelar');x.onclick=()=>g.remove();c.append(x);g.ap
 function repintar(){ultimo=null;pintarWidgets()}
 function flotar(w,donde){if(flotan.length>=4)return alert('Máximo 4 widgets flotantes');nativo('flota-'+w.id+'-'+w.t+'-'+Math.round(w.s*100)+'-'+donde+'-'+(w.a?1:0))}
 function opciones(w){hoja(TIPOS[w.t],[[w.a?'Soltar (poder moverlo)':'Anclar en su lugar',()=>{w.a=!w.a;salvar(w);repintar()}],
-[esCristal(w)?'Hacerlo sólido':'Hacerlo de cristal',()=>{w.v=!esCristal(w);salvar(w);repintar()}],
+[esCristal(w)==='t'?'Hacerlo sólido':esCristal(w)?'Hacerlo transparente':'Hacerlo de cristal',()=>{const v=esCristal(w);w.v=v==='t'?false:v?'t':true;salvar(w);repintar()}],
 ['Flotar en todas las pestañas',()=>flotar(w,'todas')],['Flotar solo en esta pestaña',()=>flotar(w,'esta')],
 ['Quitar widget',()=>{if(confirm('¿Quitar este widget?')){borrarUno(w.id);repintar()}}]])}
-function crear(w){const e=nodo('div','w '+(esCristal(w)?'cristal':'solido')+(w.a?' fija':'')),d=nodo('div','dentro'),cab=nodo('div','cab_w'),bts=nodo('div','bts'),pin=nodo('button'),mas=nodo('button','','⋯'),asa=nodo('div','asa','◢');e.dataset.id=w.id;
+function crear(w){const e=nodo('div','w '+(esCristal(w)==='t'?'claro':esCristal(w)?'cristal':'solido')+(w.a?' fija':'')),d=nodo('div','dentro'),cab=nodo('div','cab_w'),bts=nodo('div','bts'),pin=nodo('button'),mas=nodo('button','','⋯'),asa=nodo('div','asa','◢');e.dataset.id=w.id;
 pin.innerHTML=PIN;pin.setAttribute('aria-label',w.a?'Soltar':'Anclar');mas.setAttribute('aria-label','Opciones del widget');
 bts.append(pin,mas);cab.append(nodo('b','',TIPOS[w.t]),bts);d.append(cab);HACER[w.t](d,w);e.append(d,asa);
 pin.onclick=()=>{w.a=!w.a;salvar(w);e.classList.toggle('fija',w.a);pin.setAttribute('aria-label',w.a?'Soltar':'Anclar')};mas.onclick=()=>opciones(w);
@@ -278,3 +279,5 @@ p.style.left=50+50*sat*Math.cos(a)+'%';p.style.top=50+50*sat*Math.sin(a)+'%';mez
 $('rueda').onpointerdown=e=>{$('rueda').setPointerCapture(e.pointerId);girar(e)};
 $('rueda').onpointermove=e=>{if($('rueda').hasPointerCapture(e.pointerId))girar(e)};
 $('rueda').onpointerup=guardarColor;$('luz').oninput=mezclar;$('luz').onchange=guardarColor;
+// Entrada suave al volver al inicio
+document.addEventListener('visibilitychange',()=>{const e=$('inicio');if(!document.hidden&&e&&!matchMedia('(prefers-reduced-motion:reduce)').matches)e.animate([{opacity:.3,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})});
