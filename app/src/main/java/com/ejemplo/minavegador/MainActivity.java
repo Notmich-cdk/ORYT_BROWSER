@@ -636,6 +636,9 @@ public class MainActivity extends Activity {
             @Override
             public void onLocationChange(GeckoSession s, String u,
                     java.util.List<GeckoSession.PermissionDelegate.ContentPermission> permisos, Boolean gesto) {
+                // Un "about:blank" o "data:" pasajero (p. ej. al descargar) no cambia la página en la que estás
+                if (u != null && (u.equals("about:blank") || u.startsWith("data:"))
+                        && w.url != null && w.url.startsWith("http")) return;
                 w.url = u;
                 if (w == web) mostrarDireccion(u);
                 pintarPestanas();
@@ -2098,7 +2101,7 @@ public class MainActivity extends Activity {
             web.llamar("verSeccion", nombre);
         } else {
             seccionPendiente = nombre;
-            web.loadUrl(INICIO);
+            nueva(INICIO);
         }
     }
 
@@ -2129,6 +2132,18 @@ public class MainActivity extends Activity {
     }
 
     private void abrirDescarga(String url) {
+        if (url.startsWith("content://")) {
+            Uri guardado = Uri.parse(url);
+            Intent abrir = new Intent(Intent.ACTION_VIEW);
+            abrir.setDataAndType(guardado, getContentResolver().getType(guardado));
+            abrir.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try {
+                startActivity(abrir);
+            } catch (Exception e) {
+                avisar("No se pudo abrir el archivo");
+            }
+            return;
+        }
         DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
         long id = getPreferences(MODE_PRIVATE).getLong("dl:" + url, -1);
         Uri archivoBajado = id < 0 ? null : dm.getUriForDownloadedFile(id);
@@ -2369,7 +2384,7 @@ public class MainActivity extends Activity {
     }
 
     private void anotar(String clave, String titulo, String url) {
-        if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) return;
+        if (url == null || !(url.startsWith("http://") || url.startsWith("https://") || url.startsWith("content://"))) return;
         try {
             JSONArray antes = new JSONArray(getPreferences(MODE_PRIVATE).getString(clave, "[]"));
             if (clave.equals("historial") && (antes.length() == 0 || !antes.getJSONArray(0).getString(1).equals(url))) {
@@ -2746,16 +2761,17 @@ public class MainActivity extends Activity {
     };
 
     // Guarda en la carpeta Descargas lo que la página genera por sí misma (skins, imágenes)
-    private void guardar(final java.io.InputStream entrada, final String nombre, final String tipo) {
+    private void guardar(final java.io.InputStream entrada, final String nombre, final String tipo, final boolean privada) {
         new Thread(() -> {
             try (java.io.InputStream in = entrada) {
                 java.io.OutputStream salida;
+                Uri guardado = null;
                 if (android.os.Build.VERSION.SDK_INT >= 29) {
                     android.content.ContentValues v = new android.content.ContentValues();
                     v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, nombre);
                     if (tipo != null) v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, tipo.split(";")[0]);
-                    salida = getContentResolver().openOutputStream(getContentResolver()
-                            .insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v));
+                    guardado = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    salida = getContentResolver().openOutputStream(guardado);
                 } else {
                     salida = new java.io.FileOutputStream(new java.io.File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), nombre));
                 }
@@ -2763,7 +2779,11 @@ public class MainActivity extends Activity {
                     byte[] trozo = new byte[16384];
                     for (int n; (n = in.read(trozo)) > 0; ) out.write(trozo, 0, n);
                 }
-                runOnUiThread(() -> avisar("Guardado en Descargas: " + nombre));
+                final String donde = guardado == null ? null : guardado.toString();
+                runOnUiThread(() -> {
+                    if (!privada) anotar("descargas", nombre, donde);
+                    avisar("Guardado en Descargas: " + nombre);
+                });
             } catch (Exception e) {
                 android.util.Log.e("nav", "No se guardó", e);
                 runOnUiThread(() -> avisar("No se pudo guardar el archivo"));
@@ -2778,7 +2798,7 @@ public class MainActivity extends Activity {
             String tipo = src.substring(5, src.indexOf(';'));
             byte[] datos = android.util.Base64.decode(src.substring(src.indexOf(',') + 1), android.util.Base64.DEFAULT);
             guardar(new java.io.ByteArrayInputStream(datos), "imagen-" + System.currentTimeMillis()
-                    + "." + tipo.substring(6).split("\\+")[0], tipo);
+                    + "." + tipo.substring(6).split("\\+")[0], tipo, w.privada);
         } else {
             avisar("Esta imagen no se puede descargar así");
         }
@@ -2792,7 +2812,7 @@ public class MainActivity extends Activity {
                 if ("content-type".equalsIgnoreCase(h.getKey())) tipoB = h.getValue();
                 if ("content-disposition".equalsIgnoreCase(h.getKey())) disp = h.getValue();
             }
-            guardar(respuesta.body, URLUtil.guessFileName("https://x/descarga", disp, tipoB), tipoB);
+            guardar(respuesta.body, URLUtil.guessFileName("https://x/descarga", disp, tipoB), tipoB, w.privada);
             return;
         }
         try {
