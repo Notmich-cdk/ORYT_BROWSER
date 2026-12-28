@@ -102,7 +102,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(FONDO);
         getWindow().setNavigationBarColor(FONDO);
 
-        motor = Math.max(0, Math.min(MOTORES.length - 1, getPreferences(MODE_PRIVATE).getInt("motor2", 0)));
+        motor = Math.max(0, Math.min(MOTORES.length - 1, getPreferences(MODE_PRIVATE).getInt("motor2", 3)));
         tiras = new LinearLayout(this);
         tiras.setGravity(android.view.Gravity.BOTTOM);
         HorizontalScrollView scroll = new HorizontalScrollView(this);
@@ -1505,15 +1505,17 @@ public class MainActivity extends Activity {
     // Lo que la extensión aplica a una página: modo oscuro y tus scripts
     private void guardarPerfil(Pagina w, JSONObject mensaje, String u) {
         String host = u == null ? null : Uri.parse(u).getHost();
-        if (w.privada || host == null || !(host.equals("bing.com") || host.endsWith(".bing.com"))) return;
+        if (w.privada || host == null || !(host.equals("google.com") || host.equals("www.google.com") || host.equals("myaccount.google.com"))) return;
         JSONObject p = mensaje.optJSONObject("perfil");
         if (p == null) return;
         String foto = p.optString("foto");
         if (foto.length() > 300000 || !(foto.startsWith("https://") || foto.startsWith("data:image/"))) foto = "";
         String nombre = p.optString("nombre");
-        getPreferences(MODE_PRIVATE).edit().putString("perfil_foto", foto)
-                .putString("perfil_nombre", nombre.length() > 60 ? nombre.substring(0, 60) : nombre).apply();
+        getPreferences(MODE_PRIVATE).edit().putString("g_perfil_foto", foto)
+                .putString("g_perfil_nombre", nombre.length() > 60 ? nombre.substring(0, 60) : nombre).apply();
     }
+
+    private String resumirUrl; // página de la que se pidió resumen
 
     private JSONObject paraPagina(Pagina v, String u) throws JSONException {
         JSONArray codigos = new JSONArray();
@@ -1527,7 +1529,9 @@ public class MainActivity extends Activity {
                 if (sitio.equals("*") || host.equals(sitio) || host.endsWith("." + sitio)) codigos.put(x.optString("codigo"));
             }
         }
-        return new JSONObject().put("oscuro", getPreferences(MODE_PRIVATE).getBoolean("x_oscuro", false))
+        boolean resumir = u != null && u.equals(resumirUrl);
+        if (resumir) resumirUrl = null;
+        return new JSONObject().put("resumir", resumir).put("oscuro", getPreferences(MODE_PRIVATE).getBoolean("x_oscuro", false))
                 .put("codigos", codigos);
     }
 
@@ -1922,6 +1926,27 @@ public class MainActivity extends Activity {
         fila(lista, menu, "descargas", "Descargas", new Runnable() { public void run() { seccion("descargas"); } });
         linea(lista);
         fila(lista, menu, "acceso", "Añadir acceso directo", new Runnable() { public void run() { accesoDirecto(); } });
+        fila(lista, menu, "buscar", "Traducir al español", new Runnable() { public void run() {
+            String u = web.getUrl();
+            if (u == null || !u.startsWith("http")) avisar("Abre primero una página");
+            else web.loadUrl("https://translate.google.com/translate?sl=auto&tl=es&u=" + Uri.encode(u));
+        } });
+        fila(lista, menu, "buscar", "Resumir página", new Runnable() { public void run() {
+            String u = web.getUrl();
+            if (u == null || !u.startsWith("http")) avisar("Abre primero una página");
+            else { resumirUrl = u; web.reload(); }
+        } });
+        fila(lista, menu, "buscar", "¿Cómo se usa?", new Runnable() { public void run() {
+            new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Cómo usar ORYVEN")
+                    .setMessage("• Buscar: toca la barra de arriba, escribe y pulsa Enter.\n\n"
+                            + "• Regresar: toca la flecha ←.\n\n"
+                            + "• Ver tus pestañas: toca el cuadro de cuatro partes.\n\n"
+                            + "• Abrir otra pestaña: toca + junto a las pestañas.\n\n"
+                            + "• Cerrar una: toca su ×.\n\n"
+                            + "• Actualizar: con la página hasta arriba, desliza el dedo hacia abajo.\n\n"
+                            + "• Traducir o resumir: abre una página y toca ⋮.")
+                    .setPositiveButton("Entendido", null).show();
+        } });
         fila(lista, menu, "buscar", "Encontrar en la página", new Runnable() { public void run() { opcion(12); } });
         LinearLayout pc = fila(lista, menu, "pc", "Modo de escritorio", new Runnable() { public void run() { cambiarModo(); } });
         Switch s = new Switch(this);
@@ -2320,7 +2345,7 @@ public class MainActivity extends Activity {
             p.edit().putBoolean("cookies", si).apply();
             aplicarMotor();
         } else if (que.equals("borrar-cookies")) {
-            p.edit().remove("perfil_foto").remove("perfil_nombre").apply();
+            p.edit().remove("g_perfil_foto").remove("g_perfil_nombre").apply();
             motorWeb.getStorageController().clearData(StorageController.ClearFlags.COOKIES);
             avisar("Cookies borradas");
         } else if (que.equals("borrar-cache")) {
@@ -2369,8 +2394,8 @@ public class MainActivity extends Activity {
             todo.put("x_oscuro", getPreferences(MODE_PRIVATE).getBoolean("x_oscuro", false));
             todo.put("x_letra", getPreferences(MODE_PRIVATE).getBoolean("x_letra", false));
             todo.put("privada", privadas.contains(w));
-            todo.put("perfil_foto", getPreferences(MODE_PRIVATE).getString("perfil_foto", ""));
-            todo.put("perfil_nombre", getPreferences(MODE_PRIVATE).getString("perfil_nombre", ""));
+            todo.put("perfil_foto", getPreferences(MODE_PRIVATE).getString("g_perfil_foto", ""));
+            todo.put("perfil_nombre", getPreferences(MODE_PRIVATE).getString("g_perfil_nombre", ""));
             JSONArray fuera = new JSONArray();
             for (Flota f : flotas) fuera.put(f.id);
             todo.put("flotantes", fuera);

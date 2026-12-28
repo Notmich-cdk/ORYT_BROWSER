@@ -156,12 +156,14 @@ body.privada #beta,body.escribiendo #beta{display:none}
 <label class="op">Usar una foto como fondo<input id="foto" type="file" accept="image/*" hidden></label>
 <p style="border:0">Posición del buscador</p><div style="display:flex;gap:8px"><button class="op" data-pos="arriba">Arriba</button><button class="op" data-pos="medio">En medio</button><button class="op" data-pos="abajo">Abajo</button></div>
 <label class="op">Usar un video como fondo animado<input id="video" type="file" accept="video/*" hidden></label>
+<small style="display:block;margin:4px 6px 10px;opacity:.75">⚠️ Modo súper experimental: el video se puede trabar o detenerse.</small>
 <label class="op"><input id="yt" type="checkbox"> Ver mi fondo detrás de YouTube (experimental)</label>
 <button class="op" id="original">Quitar fondo</button>
 <button class="op" id="cambiar">Cambiar ciudad del clima</button>
 <button class="op" id="oscurecer">Modo oscuro del inicio</button>
 <button class="op" id="quitar">Quitar mis accesos añadidos</button>
 <h2>Color</h2><div id="colores"></div>
+<h2>Temas completos</h2><div id="temas" class="trio" style="flex-wrap:wrap"></div>
 <h2>Fondos de color</h2><div id="degradados" class="fila_c"></div>
 <label class="rango">Oscurecer foto <input type="range" id="sombra" min="0" max="80"></label>
 <label class="rango">Desenfocar foto <input type="range" id="borroso" min="0" max="16"></label>
@@ -206,7 +208,7 @@ body.privada #beta,body.escribiendo #beta{display:none}
 </div></section>
 </main>
 <div id="bloque">
-<form id="f"><input id="q" placeholder="Buscar con Bing" autocomplete="off"><button>→</button></form>
+<form id="f"><input id="q" placeholder="Buscar con Google" autocomplete="off"><button>→</button></form>
 <div id="calc" hidden></div>
 <div id="modos"></div>
 <div id="sug" hidden></div>

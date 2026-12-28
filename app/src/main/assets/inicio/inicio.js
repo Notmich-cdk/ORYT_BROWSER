@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-let datos={historial:[],marcadores:[],descargas:[]},motor='https://www.bing.com/search?q=';
+let datos={historial:[],marcadores:[],descargas:[]},motor='https://www.google.com/search?q=';
 let fin=0;
 function cuenta(){if(!fin){$('foco').textContent='🦌 Modo concentración (25 min)';return}
 const s=Math.ceil((fin-Date.now())/1000);if(s<=0){fin=0;nativo('fin-foco');return}
@@ -155,7 +155,8 @@ m('#colores button',b=>b.getAttribute('aria-label')==='Color '+leer('color','#c3
 m('#degradados button',b=>leer('foto',null)===`linear-gradient(160deg,${b.getAttribute('aria-label').slice(6)})`);
 m('[data-pos]',b=>b.dataset.pos===leer('posicion','medio'));m('[data-f]',b=>b.dataset.f===leer('forma','circulo'));
 m('[data-letra]',b=>b.dataset.letra===leer('letra','normal'));m('[data-busc]',b=>b.dataset.busc===leer('busc','solido'))}
-function vidrio(){const c=$('vidrio');c.textContent='';interruptor(c,'Widgets de cristal',leer('vidrio',true),()=>{poner('vidrio',!leer('vidrio',true));
+function vidrio(){const c=$('vidrio');c.textContent='';interruptor(c,'Desenfocar lo que hay detrás de los widgets',leer('desenfoque',false),()=>{poner('desenfoque',!leer('desenfoque',false));document.body.classList.toggle('desenfoque',leer('desenfoque',false));vidrio()});
+interruptor(c,'Widgets de cristal',leer('vidrio',true),()=>{poner('vidrio',!leer('vidrio',true));
 poner('wg',leer('wg',[]).map(w=>{delete w.v;return w}));vidrio();pintarWidgets();nativo('vidrio')})}
 function todo(){color(leer('color','#c3b7fa'));fondo(leer('foto',null));document.body.classList.toggle('oscuro',leer('oscuro',false));accesos();posicion(leer('posicion','medio'));visibles();estilo();reloj();
 vidrio();document.body.dataset.letra=leer('letra','normal');document.body.dataset.busc=leer('busc','solido');$('treloj').value=leer('reloj',36);$('hora').style.fontSize=leer('reloj',36)+'px';marcar()}
@@ -221,13 +222,13 @@ b.ontouchcancel=fin;caja.append(b)});
 const cerrar_g=nodo('button','op','Cancelar');cerrar_g.onclick=()=>galeria.hidden=true;caja.append(cerrar_g);galeria.append(caja);document.body.append(galeria);
 $('mas_w').onclick=()=>galeria.hidden=false;
 const silueta=$('cuenta').innerHTML;let conSesion=false;
-$('cuenta').onclick=()=>location.href=conSesion?'https://www.bing.com/':'https://www.bing.com/fd/auth/signin?action=interactive&provider=windows_live_id&return_url=https%3A%2F%2Fwww.bing.com%2F';
+$('cuenta').onclick=()=>location.href=conSesion?'https://myaccount.google.com/':'https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmyaccount.google.com%2F';
 function perfil(foto,nombre){const b=$('cuenta');conSesion=!!(foto||nombre);if(foto){const i=new Image();i.alt='';i.src=foto;i.onerror=()=>{b.textContent=(nombre||'?')[0].toUpperCase()};b.textContent='';b.append(i)}else if(nombre)b.textContent=nombre[0].toUpperCase();else b.innerHTML=silueta}
 const venado=document.querySelector('#inicio>img');venado.onclick=()=>{venado.classList.remove('tiembla');void venado.offsetWidth;venado.classList.add('tiembla');if(navigator.vibrate)navigator.vibrate(120)};
 venado.addEventListener('animationend',()=>venado.classList.remove('tiembla'));
 window.addEventListener('resize',acomodar);pintarWidgets();
 window.verSeccion=v=>document.querySelector('[data-v='+v+']').click();
-const destinos={img:'https://www.bing.com/images/search?q=',video:'https://www.bing.com/videos/search?q=',yt:'https://m.youtube.com/results?search_query=',wiki:'https://es.wikipedia.org/w/index.php?search=',mapa:'https://www.google.com/maps/search/'};
+const destinos={img:'https://www.google.com/search?udm=2&q=',video:'https://www.google.com/search?udm=7&q=',yt:'https://m.youtube.com/results?search_query=',wiki:'https://es.wikipedia.org/w/index.php?search=',mapa:'https://www.google.com/maps/search/'};
 let modo='web';
 [['web','Todo'],['exacto','Frase exacta'],['img','Imágenes'],['video','Videos'],['yt','YouTube'],['wiki','Wikipedia'],['mapa','Mapas']].forEach(([k,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.className=k===modo?'sel':'';
 b.onclick=()=>{modo=k;[...$('modos').children].forEach(x=>x.className=x===b?'sel':'');if($('q').value.trim())$('f').requestSubmit()};$('modos').append(b)});
@@ -260,3 +261,9 @@ document.addEventListener('visibilitychange',ritmo);$('video_fondo').addEventLis
 new MutationObserver(ritmo).observe(document.body,{attributes:true,attributeFilter:['class']});
 $('yt').checked=leer('yt',false);$('yt').onchange=()=>poner('yt',$('yt').checked);
 ponerVideo();
+document.body.classList.toggle('desenfoque',leer('desenfoque',false));
+// Temas: color de acento y fondo en un toque
+[['Bosque','#7ed9a0','#0b1f17','#1f6b4a'],['Océano','#6fd8ef','#0f1f38','#0ea5e9'],['Aurora','#c3b7fa','#17103a','#6d4aff'],
+['Atardecer','#ffb38a','#2a1033','#e0663f'],['Cereza','#ff8fb1','#1f0a14','#a1224f'],['Carbón','#d6d9de','#0b0c0e','#2b2f36']].forEach(([n,c,a,b])=>{
+const u=`linear-gradient(160deg,${a},${b})`,t=nodo('button','op',n);t.style.cssText=`flex:1 0 30%;background:${u};border:1px solid ${c};color:#fff`;
+t.onclick=()=>{quitarVideo();poner('color',c);color(c);nativo('color-'+c.slice(1));poner('foto',u);fondo(u)};$('temas').append(t)});
