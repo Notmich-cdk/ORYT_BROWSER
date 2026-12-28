@@ -630,6 +630,16 @@ public class MainActivity extends Activity {
     }
 
     // Crea la pestaña con sus avisos; quien la llama abre la sesión (o la abre Gecko)
+    private void mostrarCuandoAbra(final Pagina hija, final int intento) {
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            if (!paginas.contains(hija) && intento > 0) return;
+            if (hija.sesion.isOpen()) {
+                if (hija.getSession() == null) hija.setSession(hija.sesion);
+                elegir(hija);
+            } else if (intento < 100) mostrarCuandoAbra(hija, intento + 1);
+        }, 30);
+    }
+
     private Pagina preparar(boolean privada) {
         final Pagina w = new Pagina(this, privada);
         w.coverUntilFirstPaint(FONDO);
@@ -674,8 +684,7 @@ public class MainActivity extends Activity {
             public GeckoResult<GeckoSession> onNewSession(GeckoSession s, String u) {
                 if (getPreferences(MODE_PRIVATE).getBoolean("ventanas", false)) return null;
                 final Pagina hija = preparar(w.privada);
-                hija.setSession(hija.sesion);
-                hija.post(() -> elegir(hija));
+                mostrarCuandoAbra(hija, 0);
                 return GeckoResult.fromValue(hija.sesion);
             }
             @Override
@@ -1671,8 +1680,7 @@ public class MainActivity extends Activity {
             @Override
             public GeckoResult<GeckoSession> onNewTab(WebExtension origen, WebExtension.CreateTabDetails detalles) {
                 final Pagina hija = preparar(false);
-                hija.setSession(hija.sesion);
-                hija.post(() -> elegir(hija));
+                mostrarCuandoAbra(hija, 0);
                 return GeckoResult.fromValue(hija.sesion);
             }
             @Override
@@ -1915,12 +1923,85 @@ public class MainActivity extends Activity {
             b.setCompoundDrawablePadding(dp(16));
             lista.addView(b, new LinearLayout.LayoutParams(-1, dp(54)));
         }
+        filaCuentas = new LinearLayout(this);
+        filaCuentas.setOrientation(LinearLayout.VERTICAL);
+        filaCuentas.setPadding(dp(12), dp(16), dp(12), 0);
+        lista.addView(filaCuentas, new LinearLayout.LayoutParams(-1, -2));
         hoja = lista;
         cajon.addView(lista, new FrameLayout.LayoutParams(dp(270), -1));
         todo.addView(cajon, new FrameLayout.LayoutParams(-1, -1));
     }
 
+    private LinearLayout filaCuentas;
+
+    private void pintarCuentasMenu() {
+        filaCuentas.removeAllViews();
+        JSONArray cuentas;
+        try { cuentas = new JSONArray(getPreferences(MODE_PRIVATE).getString("g_cuentas", "[]")); }
+        catch (JSONException e) { cuentas = new JSONArray(); }
+        int n = cuentas.length();
+        filaCuentas.addView(renglon(n == 0 ? "Cuentas de Google" : n == 1 ? "1 cuenta de Google" : n + " cuentas de Google",
+                13, con(TEXTO, 170)));
+        LinearLayout fila = new LinearLayout(this);
+        fila.setPadding(0, dp(10), 0, 0);
+        for (int i = 0; i < n; i++) {
+            JSONObject c = cuentas.optJSONObject(i);
+            if (c == null) continue;
+            String nombre = c.optString("nombre", "?");
+            FrameLayout circulo = circuloCuenta(nombre.length() > 0 ? nombre.substring(0, 1).toUpperCase() : "?");
+            cargarFoto(circulo, c.optString("foto"));
+            fila.addView(circulo);
+        }
+        fila.addView(circuloCuenta("⋯"));
+        android.widget.HorizontalScrollView rollo = new android.widget.HorizontalScrollView(this);
+        rollo.addView(fila);
+        filaCuentas.addView(rollo);
+    }
+
+    private FrameLayout circuloCuenta(String letra) {
+        FrameLayout f = new FrameLayout(this);
+        TextView t = renglon(letra, 18, TEXTO);
+        t.setGravity(android.view.Gravity.CENTER);
+        t.setPadding(0, 0, 0, 0);
+        f.addView(t, new FrameLayout.LayoutParams(-1, -1));
+        f.setBackground(redondo(Color.rgb(84, 87, 97), 22));
+        f.setClipToOutline(true);
+        f.setOnClickListener(v -> {
+            cerrarCajon();
+            if (web != null) web.loadUrl("https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fmyaccount.google.com%2F");
+        });
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(44), dp(44));
+        p.rightMargin = dp(10);
+        f.setLayoutParams(p);
+        return f;
+    }
+
+    private void cargarFoto(final FrameLayout destino, final String foto) {
+        if (foto.length() == 0) return;
+        new Thread(() -> {
+            try {
+                android.graphics.Bitmap b;
+                if (foto.startsWith("data:")) {
+                    byte[] datos = android.util.Base64.decode(foto.substring(foto.indexOf(',') + 1), android.util.Base64.DEFAULT);
+                    b = android.graphics.BitmapFactory.decodeByteArray(datos, 0, datos.length);
+                } else try (java.io.InputStream entrada = new java.net.URL(foto).openStream()) {
+                    b = android.graphics.BitmapFactory.decodeStream(entrada);
+                }
+                final android.graphics.Bitmap lista = b;
+                if (lista != null) destino.post(() -> {
+                    ImageView imagen = new ImageView(this);
+                    imagen.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    imagen.setImageBitmap(lista);
+                    destino.addView(imagen, new FrameLayout.LayoutParams(-1, -1));
+                });
+            } catch (Exception e) {
+                android.util.Log.w("nav", e);
+            }
+        }).start();
+    }
+
     private void abrirCajon() {
+        pintarCuentasMenu();
         android.view.inputmethod.InputMethodManager teclado =
                 (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         teclado.hideSoftInputFromWindow(cajon.getWindowToken(), 0);

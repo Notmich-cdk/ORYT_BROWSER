@@ -99,7 +99,10 @@ $('oscurecer').onclick=()=>$('luna').click();
 $('original').onclick=()=>{poner('foto',null);fondo(null)};
 $('quitar').onclick=()=>{poner('accesos',[]);accesos()};
 $('foto').onchange=e=>{const file=e.target.files[0];if(!file)return;const img=new Image();
-img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.8);poner('foto',u);fondo(u);URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(file)};
+img.onload=()=>{for(const [lado,q] of [[3200,.95],[2560,.93],[2048,.9],[1600,.85]]){
+const k=Math.min(1,lado/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',q);
+try{localStorage.setItem('foto',JSON.stringify(u))}catch(err){continue}poner('foto',u);fondo(u);break}URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(file)};
 function posicion(p){const f=$('bloque');
 if(p==='arriba')document.querySelector('header').after(f);else if(p==='abajo')$('app').append(f);else $('inicio').append(f);
 document.querySelectorAll('[data-pos]').forEach(b=>b.style.background=b.dataset.pos===p?'#6d54c9':'')}
