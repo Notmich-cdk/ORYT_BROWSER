@@ -690,9 +690,19 @@ public class MainActivity extends Activity {
             @Override
             public GeckoResult<String> onLoadError(GeckoSession s, String u, WebRequestError error) {
                 String limpia = android.text.TextUtils.htmlEncode(u == null ? "" : u);
+                String encabeza = "No se pudo cargar", detalle = "Revisa tu conexión e inténtalo otra vez.";
+                if (error.category == WebRequestError.ERROR_CATEGORY_SECURITY) {
+                    encabeza = "La conexión no es segura";
+                    detalle = "El sitio no pudo demostrar su identidad. No escribas datos en él.";
+                } else if (error.category == WebRequestError.ERROR_CATEGORY_SAFEBROWSING) {
+                    encabeza = "Sitio peligroso bloqueado";
+                    detalle = "Puede intentar robar tus datos o instalar software dañino.";
+                } else if (error.category == WebRequestError.ERROR_CATEGORY_URI) {
+                    detalle = "Comprueba que la dirección esté bien escrita.";
+                }
                 String pagina = "<meta charset=utf-8><meta name=viewport content='width=device-width'>"
                         + "<body style='background:#202124;color:#e8eaed;font-family:sans-serif;text-align:center;padding:25vh 24px'>"
-                        + "<h2>No se pudo cargar</h2><p style='color:#9aa0a6'>Revisa tu conexión e inténtalo otra vez.</p>"
+                        + "<h2>" + encabeza + "</h2><p style='color:#9aa0a6'>" + detalle + "</p>"
                         + "<a href='" + limpia + "' style='display:inline-block;margin-top:20px;padding:13px 28px;border-radius:24px;background:#c3b7fa;color:#202124;text-decoration:none'>Reintentar</a>";
                 return GeckoResult.fromValue("data:text/html;charset=utf-8," + Uri.encode(pagina));
             }
@@ -708,10 +718,7 @@ public class MainActivity extends Activity {
             public void onCloseRequest(GeckoSession s) { cerrar(w); }
             @Override
             public void onContextMenu(GeckoSession s, int x, int y, ContextElement el) {
-                if (el.type != ContextElement.TYPE_IMAGE || el.srcUri == null) return;
-                new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Imagen")
-                        .setPositiveButton("Descargar", (d, b) -> bajarImagen(w, el.srcUri))
-                        .setNegativeButton("Cancelar", null).show();
+                menuContextual(w, el);
             }
             @Override
             public void onFullScreen(GeckoSession s, boolean completa) { pantallaCompleta(w, completa); }
@@ -730,7 +737,10 @@ public class MainActivity extends Activity {
         });
         w.sesion.setProgressDelegate(new GeckoSession.ProgressDelegate() {
             @Override
+            public void onPageStart(GeckoSession s, String u) { w.enCarga = true; }
+            @Override
             public void onPageStop(GeckoSession s, boolean bien) {
+                w.enCarga = false;
                 w.cargando = false;
                 if (w == web && captura != null) captura.post(soltarCaptura);
                 if (w == web) programarRetrato(900);
@@ -749,6 +759,47 @@ public class MainActivity extends Activity {
         if (w.privada) privadas.add(w);
         contenedor.addView(w, new FrameLayout.LayoutParams(-1, -1));
         return w;
+    }
+
+    private void menuContextual(final Pagina w, GeckoSession.ContentDelegate.ContextElement el) {
+        final String enlace = el.linkUri;
+        final String imagen = el.type == GeckoSession.ContentDelegate.ContextElement.TYPE_IMAGE ? el.srcUri : null;
+        final ArrayList<String> nombres = new ArrayList<>();
+        final ArrayList<Runnable> acciones = new ArrayList<>();
+        if (enlace != null && (enlace.startsWith("http://") || enlace.startsWith("https://"))) {
+            nombres.add("Abrir en pestaña nueva");
+            acciones.add(() -> nueva(enlace, w.privada));
+            nombres.add("Abrir en segundo plano");
+            acciones.add(() -> enSegundoPlano(enlace, w.privada));
+            if (!w.privada) {
+                nombres.add("Abrir en incógnito");
+                acciones.add(() -> nueva(enlace, true));
+            }
+            nombres.add("Copiar enlace");
+            acciones.add(() -> ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                    .setPrimaryClip(android.content.ClipData.newPlainText("enlace", enlace)));
+            nombres.add("Compartir enlace");
+            acciones.add(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
+                    .setType("text/plain").putExtra(Intent.EXTRA_TEXT, enlace), "Compartir")));
+        }
+        if (imagen != null) {
+            nombres.add("Descargar imagen");
+            acciones.add(() -> bajarImagen(w, imagen));
+        }
+        if (nombres.isEmpty()) return;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(enlace != null ? enlace : "Imagen")
+                .setItems(nombres.toArray(new String[0]), (d, i) -> acciones.get(i).run())
+                .show();
+    }
+
+    // La pestaña se carga cuando entres en ella
+    private void enSegundoPlano(String url, boolean privada) {
+        Pagina w = preparar(privada);
+        w.setVisibility(View.GONE);
+        pendientes.put(w, new String[] {url, Uri.parse(url).getHost()});
+        pintarPestanas();
+        avisar("Abierto en segundo plano");
     }
 
     private void elegir(Pagina w) {
@@ -1071,7 +1122,12 @@ public class MainActivity extends Activity {
         int i = paginas.indexOf(w);
         if (i < 0) return;
         paginas.remove(i);
-        pendientes.remove(w);
+        String[] espera = pendientes.remove(w);
+        String ultima = espera != null ? espera[0] : w.getUrl();
+        if (!w.privada && ultima != null && ultima.startsWith("http")) {
+            cerradas.push(ultima);
+            if (cerradas.size() > 20) cerradas.removeLast();
+        }
         privadas.remove(w);
         for (Flota f : new ArrayList<Flota>(flotas)) if (f.solo == w) quitarFlota(f);
         contenedor.removeView(w);
@@ -1080,6 +1136,8 @@ public class MainActivity extends Activity {
         else if (w == web) elegir(paginas.get(Math.max(0, i - 1)));
         else pintarPestanas();
     }
+
+    private final java.util.ArrayDeque<String> cerradas = new java.util.ArrayDeque<>();
 
     private final Runnable repintar = new Runnable() {
         public void run() { pintarAhora(); }
@@ -2073,6 +2131,8 @@ public class MainActivity extends Activity {
         pildora.setPadding(dp(6), dp(2), dp(6), dp(2));
         String[] dibujos = {"atras", "adelante", "recargar", "favorito", "compartir"};
         String[] nombres = {"Atrás", "Adelante", "Recargar", "Añadir a favoritos", "Compartir"};
+        final boolean cargaEnCurso = web.enCarga;
+        if (cargaEnCurso) { dibujos[2] = "detener"; nombres[2] = "Detener"; }
         boolean[] activos = {web.atras, web.adelante, true, true, true};
         for (int i = 0; i < dibujos.length; i++) {
             final int n = i;
@@ -2089,7 +2149,7 @@ public class MainActivity extends Activity {
                     menu.dismiss();
                     if (n == 0) web.goBack();
                     else if (n == 1) web.goForward();
-                    else if (n == 2) web.reload();
+                    else if (n == 2) { if (cargaEnCurso) web.sesion.stop(); else web.reload(); }
                     else if (n == 3) marcar();
                     else compartir();
                 }
@@ -2110,6 +2170,10 @@ public class MainActivity extends Activity {
         fila(lista, menu, "nueva", "Nueva pestaña", new Runnable() { public void run() { nueva(INICIO); } });
         fila(lista, menu, "privada", "Pestaña de incógnito", new Runnable() { public void run() { opcion(11); } });
         fila(lista, menu, "inicio", "Inicio", new Runnable() { public void run() { web.loadUrl(INICIO); } });
+        if (!cerradas.isEmpty())
+            fila(lista, menu, "historial", "Reabrir pestaña cerrada", () -> { if (!cerradas.isEmpty()) nueva(cerradas.pop()); });
+        if (web.getUrl() != null && web.getUrl().startsWith("http"))
+            fila(lista, menu, "nueva", "Duplicar pestaña", () -> nueva(web.getUrl(), web.privada));
         linea(lista);
         fila(lista, menu, "marcadores", "Favoritos", new Runnable() { public void run() { seccion("marcadores"); } });
         fila(lista, menu, "historial", "Historial", new Runnable() { public void run() { seccion("historial"); } });
@@ -2309,6 +2373,17 @@ public class MainActivity extends Activity {
                 getTheme().resolveAttribute(android.R.attr.selectableItemBackground, onda, true);
                 fila.setBackground(redondo(cTarjeta(), 14));
                 fila.setForeground(getDrawable(onda.resourceId));
+                fila.setOnLongClickListener(v -> {
+                    new android.app.AlertDialog.Builder(this)
+                            .setMessage("¿Quitar de la lista?")
+                            .setPositiveButton("Quitar", (d, n) -> {
+                                quitarDeLista(clave, u);
+                                hoja.dismiss();
+                                mostrarLista(clave);
+                            })
+                            .setNegativeButton("Cancelar", null).show();
+                    return true;
+                });
                 LinearLayout.LayoutParams lr = new LinearLayout.LayoutParams(-1, -2);
                 lr.setMargins(dp(4), dp(3), dp(4), dp(3));
                 filas.addView(fila, lr);
@@ -2338,6 +2413,16 @@ public class MainActivity extends Activity {
         v.setGravity(android.view.Gravity.BOTTOM);
         v.setLayout(-1, getResources().getDisplayMetrics().heightPixels * 2 / 3);
         v.setWindowAnimations(android.R.style.Animation_InputMethod);
+    }
+
+    private void quitarDeLista(String clave, String url) {
+        JSONArray antes = arreglo(getPreferences(MODE_PRIVATE).getString(clave, "[]"));
+        JSONArray queda = new JSONArray();
+        for (int i = 0; i < antes.length(); i++) {
+            JSONArray una = antes.optJSONArray(i);
+            if (una != null && !url.equals(una.optString(1))) queda.put(una);
+        }
+        getPreferences(MODE_PRIVATE).edit().putString(clave, queda.toString()).apply();
     }
 
     private TextView renglon(String texto, int talla, int color) {
@@ -2653,7 +2738,7 @@ public class MainActivity extends Activity {
             }
             JSONArray lista = new JSONArray();
             lista.put(new JSONArray().put(titulo).put(url).put(System.currentTimeMillis()));
-            for (int i = 0; i < antes.length() && lista.length() < 100; i++)
+            for (int i = 0; i < antes.length() && lista.length() < (clave.equals("marcadores") ? 5000 : clave.equals("historial") ? 500 : 100); i++)
                 if (!antes.getJSONArray(i).getString(1).equals(url)) lista.put(antes.getJSONArray(i));
             getPreferences(MODE_PRIVATE).edit().putString(clave, lista.toString()).apply();
         } catch (JSONException e) {
@@ -2762,7 +2847,7 @@ public class MainActivity extends Activity {
         final GeckoSession sesion;
         final boolean privada;
         String url, titulo;
-        boolean atras, adelante, cargando;
+        boolean atras, adelante, cargando, enCarga;
         Bitmap mini, foto;
         WebExtension.Port puerto;
 
@@ -3096,6 +3181,19 @@ public class MainActivity extends Activity {
             if ("content-type".equalsIgnoreCase(h.getKey())) tipo = h.getValue();
         }
         String nombre = URLUtil.guessFileName(u, disposicion, tipo);
+        if (!nombre.toLowerCase(java.util.Locale.ROOT).matches(".*\\.(apk|apks|xapk|apkm|exe|msi|bat|cmd|scr|jar|sh)")) {
+            encolar(w, u, nombre);
+            return;
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Este archivo puede ser peligroso")
+                .setMessage(nombre + "\n\nDe: " + Uri.parse(u).getHost() + "\n\nDescárgalo solo si confías en el sitio.")
+                .setPositiveButton("Descargar", (d, n) -> encolar(w, u, nombre))
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private void encolar(Pagina w, String u, String nombre) {
         DownloadManager.Request r = new DownloadManager.Request(Uri.parse(u));
         if (android.os.Build.VERSION.SDK_INT >= 29) r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, nombre);
         else r.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, nombre);
@@ -3179,6 +3277,50 @@ public class MainActivity extends Activity {
                     });
                 } else b.setItems(nombres, (d, i) -> elegida[0] = p.confirm(opciones.get(i)));
                 b.show();
+                return r;
+            }
+
+            @Override
+            public GeckoResult<PromptResponse> onDateTimePrompt(GeckoSession s, DateTimePrompt p) {
+                if (p.type != DateTimePrompt.Type.DATE && p.type != DateTimePrompt.Type.TIME) return null;
+                final GeckoResult<PromptResponse> r = new GeckoResult<>();
+                final String[] valor = {null};
+                java.util.Calendar hoy = java.util.Calendar.getInstance();
+                android.app.Dialog d = p.type == DateTimePrompt.Type.DATE
+                        ? new android.app.DatePickerDialog(MainActivity.this, (v, a, m, dia) ->
+                                valor[0] = String.format(java.util.Locale.ROOT, "%04d-%02d-%02d", a, m + 1, dia),
+                                hoy.get(java.util.Calendar.YEAR), hoy.get(java.util.Calendar.MONTH), hoy.get(java.util.Calendar.DAY_OF_MONTH))
+                        : new android.app.TimePickerDialog(MainActivity.this, (v, h, m) ->
+                                valor[0] = String.format(java.util.Locale.ROOT, "%02d:%02d", h, m),
+                                hoy.get(java.util.Calendar.HOUR_OF_DAY), hoy.get(java.util.Calendar.MINUTE), true);
+                d.setOnDismissListener(x -> r.complete(valor[0] == null ? p.dismiss() : p.confirm(valor[0])));
+                d.show();
+                return r;
+            }
+
+            @Override
+            public GeckoResult<PromptResponse> onAuthPrompt(GeckoSession s, AuthPrompt p) {
+                final GeckoResult<PromptResponse> r = new GeckoResult<>();
+                final boolean soloClave = (p.authOptions.flags & AuthPrompt.AuthOptions.Flags.ONLY_PASSWORD) != 0;
+                final EditText usuario = new EditText(MainActivity.this), clave = new EditText(MainActivity.this);
+                usuario.setHint("Usuario");
+                clave.setHint("Contraseña");
+                clave.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                LinearLayout campos = new LinearLayout(MainActivity.this);
+                campos.setOrientation(LinearLayout.VERTICAL);
+                campos.setPadding(dp(20), 0, dp(20), 0);
+                if (!soloClave) campos.addView(usuario);
+                campos.addView(clave);
+                final boolean[] aceptado = {false};
+                new android.app.AlertDialog.Builder(MainActivity.this)
+                        .setMessage(p.message)
+                        .setView(campos)
+                        .setPositiveButton("Entrar", (d, n) -> aceptado[0] = true)
+                        .setNegativeButton("Cancelar", null)
+                        .setOnDismissListener(d -> r.complete(!aceptado[0] ? p.dismiss()
+                                : soloClave ? p.confirm(clave.getText().toString())
+                                : p.confirm(usuario.getText().toString(), clave.getText().toString())))
+                        .show();
                 return r;
             }
 
