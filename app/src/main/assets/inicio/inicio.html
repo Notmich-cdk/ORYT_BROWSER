@@ -147,6 +147,25 @@ body.privada #beta,body.escribiendo #beta{display:none}
 #rueda i{position:absolute;width:18px;height:18px;margin:-11px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 4px #000;left:50%;top:50%}#luz{width:100%}
 body.sin-frase #frase,body.sin-marca #inicio>img,body.sin-marca #inicio h1,body.sin-marca #beta{display:none}
 body.quieto *{animation:none!important;transition:none!important}
+
+/* VANTYX: acabado sobrio */
+body,body.seccion #app{background:#101114}
+h1{font-size:22px;font-weight:600;letter-spacing:.32em;padding-left:.32em;margin-top:12px}
+#inicio img{width:104px}
+#beta{display:block;font-size:11px;color:#8b9098;margin-top:4px}
+#hora{font-size:32px;font-weight:300;font-variant-numeric:tabular-nums}#fecha{font-size:13px;color:#a7abb3}
+#frase{font-size:14px;color:#a7abb3}
+form{background:#1a1c21;border-color:#2c2f36;border-radius:16px;box-shadow:none}#q{font-size:16px;padding:15px 0}
+#clima,.caja,.acc i{background:#1a1c21}
+#clima{border:1px solid #2c2f36;border-radius:14px}
+.acc i{border-radius:16px;border:1px solid #2c2f36;width:56px;height:56px}.acc{font-size:12px}
+.acc img{width:32px;height:32px;border-radius:8px}
+.caja h2{font-size:15px;font-weight:600;color:#a7abb3;margin-top:26px}
+.op{background:#1a1c21;border:1px solid #2c2f36;border-radius:12px;font-size:15px}
+.fila{background:#22252b;border-radius:12px}.cambio,.filtro{background:#101114}
+#lateral{background:#16181c;border-radius:0;border-right:1px solid #2c2f36}
+#lateral button{border-radius:10px;font-size:15px}#lateral button.activo{background:#24272e}
+#foco{background:#1a1c21ee;border:1px solid #2c2f36;border-radius:12px}
 </style><link rel="stylesheet" href="widgets.css"></head><body>
 <div id="foto_fondo" hidden></div><video id="video_fondo" muted loop playsinline autoplay hidden></video><div id="noche"></div>
 <div id="app">
@@ -154,20 +173,19 @@ body.quieto *{animation:none!important;transition:none!important}
 <button type="button" id="mas_w" aria-label="Añadir widget">＋</button><button id="clima"><span id="temp">-- °C</span><small id="ciudad"></small></button><button type="button" id="cuenta" aria-label="Cuenta de Bing"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button></header>
 <main>
 <section id="inicio">
-<img src="logo.webp" alt="" width="104"><h1>ORYVEN</h1><span id="beta">Beta 1.0</span><p id="aviso"><b>Pestaña privada</b><br>No se guarda historial ni se recupera al cerrar. Las cookies y sesiones se comparten con tus otras pestañas, y tu red todavía puede ver lo que visitas.</p><button id="frase"></button></section>
+<img src="logo.webp" alt="" width="104"><h1>VANTYX</h1><span id="beta">Beta 1.0</span><p id="aviso"><b>Pestaña privada</b><br>No se guarda historial ni se recupera al cerrar. Las cookies y sesiones se comparten con tus otras pestañas, y tu red todavía puede ver lo que visitas.</p><button id="frase"></button></section>
 <section id="panel" class="caja" hidden></section>
 <section id="config" class="caja" hidden>
 <label class="op">Usar una foto como fondo<input id="foto" type="file" accept="image/*" hidden></label>
 <p style="border:0">Posición del buscador</p><div style="display:flex;gap:8px"><button class="op" data-pos="arriba">Arriba</button><button class="op" data-pos="medio">En medio</button><button class="op" data-pos="abajo">Abajo</button></div>
 <label class="op">Usar un video como fondo animado<input id="video" type="file" accept="video/*" hidden></label>
-<small style="display:block;margin:4px 6px 10px;opacity:.75">⚠️ Modo súper experimental: el video se puede trabar o detenerse.</small>
+<small style="display:block;margin:4px 6px 10px;opacity:.75">Función experimental: el video puede trabarse o detenerse.</small>
 <label class="op"><input id="yt" type="checkbox"> Ver mi fondo detrás de YouTube (experimental)</label>
 <button class="op" id="original">Quitar fondo</button>
 <button class="op" id="cambiar">Cambiar ciudad del clima</button>
 <button class="op" id="oscurecer">Modo oscuro del inicio</button>
 <button class="op" id="quitar">Quitar mis accesos añadidos</button>
 <h2>Color</h2><div id="colores"></div>
-<button class="op" id="escritorio">✨ Aplicar diseño Escritorio (módulos)</button>
 <h2>Más ajustes</h2><div id="masajustes"></div>
 <h2>Tu color</h2><div id="rueda"><i></i></div><input id="luz" type="range" min="35" max="100" value="100" aria-label="Brillo">
 <h2>Temas completos</h2><div id="temas" class="trio" style="flex-wrap:wrap"></div>
@@ -206,9 +224,9 @@ body.quieto *{animation:none!important;transition:none!important}
 <button class="op" id="predet">Usar como navegador predeterminado</button>
 <p id="sistema" style="white-space:pre-line;font-size:13px;color:#9aa0a6"></p>
 <h2>Acerca de</h2>
-<button class="op" id="acerca">Acerca de ORYVEN</button>
+<button class="op" id="acerca">Acerca de VANTYX</button>
 <div id="info" hidden>
-<p>ORYVEN, Beta 1.0</p>
+<p>VANTYX, Beta 1.0</p>
 <p>Muestra las páginas con GeckoView (el motor de Firefox).</p>
 <p>Tu historial, marcadores y ajustes se guardan en este teléfono.</p>
 <p>Tus búsquedas van al buscador que elijas; la ciudad del clima va a Open-Meteo. Las tendencias se consultan a Google Trends y, mientras escribes, el texto se envía a Bing para sugerirte búsquedas (no en pestañas privadas).</p>
@@ -221,7 +239,7 @@ body.quieto *{animation:none!important;transition:none!important}
 <div id="sug" hidden></div>
 <div id="accesos"></div>
 <span id="tendencias" hidden></span>
-<button id="foco">🦌 Modo concentración (25 min)</button>
+<button id="foco">Modo concentración (25 min)</button>
 <button id="bosque"><span id="arboles">🌱</span><small id="avance">Tu bosque crece mientras navegas</small></button>
 </div>
 <div id="lienzo"></div>

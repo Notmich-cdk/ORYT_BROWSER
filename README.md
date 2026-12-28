@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/icono.png" width="140" alt="Venado de ORYVEN">
+<img src="docs/icono.png" width="140" alt="Venado de VANTYX">
 
-# ORYVEN
+# VANTYX
 
 **Tu navegador, a tu estilo.**
 
@@ -26,7 +26,7 @@ Requiere Android 8.0 o más nuevo y procesador arm64.
 Las búsquedas van al buscador que elijas. El clima usa Open-Meteo, las tendencias Google Trends y las sugerencias Bing (no en pestañas privadas).
 
 ## 🛠️ Compilar
-Cada `push` compila en GitHub Actions y deja el APK en el artefacto `oryven`.
+Cada `push` compila en GitHub Actions y deja el APK en el artefacto `vantyx`.
 En tu computadora: `gradle assembleDebug` (Java 17, Gradle 9.3.1 y Android SDK).
 
 Para firmar con tu propia clave, crea los secretos `CLAVE_BASE64` y `CLAVE_PASSWORD`

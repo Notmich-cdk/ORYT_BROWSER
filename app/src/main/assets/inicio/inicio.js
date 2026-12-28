@@ -1,9 +1,9 @@
 const $=id=>document.getElementById(id);
 let datos={historial:[],marcadores:[],descargas:[]},motor='https://www.bing.com/search?q=';
 let fin=0;
-function cuenta(){if(!fin){$('foco').textContent='🦌 Modo concentración (25 min)';return}
+function cuenta(){if(!fin){$('foco').textContent='Modo concentración (25 min)';return}
 const s=Math.ceil((fin-Date.now())/1000);if(s<=0){fin=0;nativo('fin-foco');return}
-$('foco').textContent=`🦌 Concentrado ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · tocar para salir`}
+$('foco').textContent=`Concentrado ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · tocar para salir`}
 setInterval(()=>{if(fin&&!document.hidden)cuenta()},1000);
 $('foco').onclick=()=>{if(!fin){if(confirm('Durante 25 minutos se bloquean YouTube, X, Discord, Facebook, Instagram, TikTok y Reddit. Si terminas, ganas un árbol. ¿Empezar?'))nativo('foco')}
 else if(confirm('¿Salir ya? No ganarás el árbol.'))nativo('salir-foco')};
@@ -137,14 +137,14 @@ c.onclick=t.onclick=()=>location.href=s.u});
 l.append(svg,el('p','nota','Cada estrella es un sitio: crece con las páginas que abres en él. La línea sigue tu recorrido. Toca una para volver.'))}
 color(leer('color','#c3b7fa'));paleta();visibles();
 function estilo(){$('logo').value=leer('logo',124);const i=document.querySelector('#inicio>img');i.style.width=leer('logo',124)+'px';i.style.display=leer('logo',124)<20?'none':'';
-document.querySelector('h1').textContent=leer('nombre','ORYVEN');if(leer('mifrase',''))$('frase').textContent=leer('mifrase','');
+document.querySelector('h1').textContent=leer('nombre','VANTYX');if(leer('mifrase',''))$('frase').textContent=leer('mifrase','');
 document.body.dataset.forma=leer('forma','circulo');[...$('formas').children].forEach(b=>{const si=b.dataset.f===document.body.dataset.forma;b.style.background=si?'var(--acento)':'';b.style.color=si?'#202124':''});
 const c=$('reloj12');c.textContent='';interruptor(c,'Reloj de 12 horas',leer('h12',false),()=>{poner('h12',!leer('h12',false));estilo();reloj()})}
 [['circulo','Círculo'],['suave','Suave'],['cuadro','Cuadrado']].forEach(([k,n])=>{const b=document.createElement('button');b.className='op';b.dataset.f=k;b.textContent=n;b.onclick=()=>{poner('forma',k);estilo()};$('formas').append(b)});
 ['#1e1b4b,#7c3aed','#0f172a,#0ea5e9','#052e16,#16a34a','#431407,#ea580c','#4a044e,#db2777','#000000,#000000'].forEach(p=>{const u=`linear-gradient(160deg,${p})`,b=document.createElement('button');b.style.background=u;b.setAttribute('aria-label','Fondo '+p);b.onclick=()=>{poner('foto',u);fondo(u)};$('degradados').append(b)});
 ['sombra','borroso'].forEach(k=>{$(k).value=leer(k,k==='sombra'?33:0);$(k).oninput=()=>{poner(k,+$(k).value);fondo(leer('foto',null))}});
 $('logo').oninput=()=>{poner('logo',+$('logo').value);estilo()};
-$('nombre').onclick=()=>{const t=prompt('Nombre que quieres ver en el inicio',leer('nombre','ORYVEN'));if(t===null)return;poner('nombre',t.trim().slice(0,30)||'ORYVEN');estilo()};
+$('nombre').onclick=()=>{const t=prompt('Nombre que quieres ver en el inicio',leer('nombre','VANTYX'));if(t===null)return;poner('nombre',t.trim().slice(0,30)||'VANTYX');estilo()};
 $('mifrase').onclick=()=>{const t=prompt('Tu frase (déjala vacía para volver a las frases)',leer('mifrase',''));if(t===null)return;poner('mifrase',t.trim().slice(0,120));if(t.trim())estilo();else otra()};
 $('frase').onclick=()=>{if(!leer('mifrase',''))otra()};
 estilo();reloj();
@@ -285,9 +285,3 @@ document.addEventListener('visibilitychange',()=>{const e=$('inicio');if(!docume
 [['sin-frase','Ocultar la frase'],['sin-marca','Ocultar el venado y el nombre'],['quieto','Sin animaciones']].forEach(([k,n])=>{
 const l=nodo('label','op'),c=nodo('input');c.type='checkbox';c.checked=leer(k,false);document.body.classList.toggle(k,c.checked);
 c.onchange=()=>{poner(k,c.checked);document.body.classList.toggle(k,c.checked)};l.append(c,' '+n);$('masajustes').append(l)});
-// Diseño "Escritorio": módulos oscuros en dos columnas y colores neutros
-$('escritorio').onclick=()=>{if(!confirm('Se reemplazarán tus widgets por el diseño Escritorio. ¿Continuar?'))return;
-const s=escala(($('lienzo').offsetWidth||360)*.45/172),t=Date.now();
-poner('wg',[['tareas',.03,.34],['favoritos',.52,.34],['digital',.03,.55],['nota',.52,.53],['fecha',.52,.75]].map(([tipo,x,y],i)=>({id:t+i,t:tipo,x,y,s,v:false,a:false})));
-poner('fila',true);['sin-frase','sin-marca'].forEach(k=>{poner(k,true)});poner('color','#d6d9de');nativo('color-d6d9de');
-if(!leer('foto',null)&&!leer('video',0))poner('foto','linear-gradient(135deg,#d9d3d6,#3a393d 70%,#121214)');setTimeout(()=>location.reload(),500)};

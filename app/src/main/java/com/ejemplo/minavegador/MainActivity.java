@@ -1967,7 +1967,7 @@ public class MainActivity extends Activity {
             else { resumirUrl = u; web.reload(); }
         } });
         fila(lista, menu, "buscar", "¿Cómo se usa?", new Runnable() { public void run() {
-            new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Cómo usar ORYVEN")
+            new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Cómo usar VANTYX")
                     .setMessage("• Buscar: toca la barra de arriba, escribe y pulsa Enter.\n\n"
                             + "• Regresar: toca la flecha ←.\n\n"
                             + "• Ver tus pestañas: toca el cuadro de cuatro partes.\n\n"
