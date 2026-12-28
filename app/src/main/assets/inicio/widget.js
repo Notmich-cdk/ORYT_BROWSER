@@ -10,7 +10,7 @@ if(!mio||!TIPOS[mio.t])return;
 const e=nodo('div','w '+(esCristal(mio)?'cristal':'solido')),d=nodo('div');HACER[mio.t](d,mio);e.append(d);document.body.append(e);
 new ResizeObserver(()=>setTimeout(medir,0)).observe(e);escalar(+q.get('s')||1);latido()}
 let escalaW=1;
-window.escalar=s=>{escalaW=s;const e=document.querySelector('.w');if(e){e.style.transformOrigin='top left';e.style.transform='scale('+s+')'}};
+window.escalar=s=>{escalaW=s}; // la vista ya escala la página al ancho
 window.revisar=()=>{if(firma()!==visto){const s=escalaW;pintar();escalar(s)}else latido()};
 window.alternarVidrio=()=>{if(!mio)return;mio.v=!esCristal(mio);salvar(mio);visto='';revisar()};
 window.addEventListener('storage',()=>{if(!document.activeElement||!['TEXTAREA','INPUT'].includes(document.activeElement.tagName))revisar()});

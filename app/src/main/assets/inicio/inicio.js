@@ -285,3 +285,9 @@ document.addEventListener('visibilitychange',()=>{const e=$('inicio');if(!docume
 [['sin-frase','Ocultar la frase'],['sin-marca','Ocultar el venado y el nombre'],['quieto','Sin animaciones']].forEach(([k,n])=>{
 const l=nodo('label','op'),c=nodo('input');c.type='checkbox';c.checked=leer(k,false);document.body.classList.toggle(k,c.checked);
 c.onchange=()=>{poner(k,c.checked);document.body.classList.toggle(k,c.checked)};l.append(c,' '+n);$('masajustes').append(l)});
+// Diseño "Escritorio": módulos oscuros en dos columnas y colores neutros
+$('escritorio').onclick=()=>{if(!confirm('Se reemplazarán tus widgets por el diseño Escritorio. ¿Continuar?'))return;
+const s=escala(($('lienzo').offsetWidth||360)*.45/172),t=Date.now();
+poner('wg',[['tareas',.03,.34],['favoritos',.52,.34],['digital',.03,.55],['nota',.52,.53],['fecha',.52,.75]].map(([tipo,x,y],i)=>({id:t+i,t:tipo,x,y,s,v:false,a:false})));
+poner('fila',true);['sin-frase','sin-marca'].forEach(k=>{poner(k,true)});poner('color','#d6d9de');nativo('color-d6d9de');
+if(!leer('foto',null)&&!leer('video',0))poner('foto','linear-gradient(135deg,#d9d3d6,#3a393d 70%,#121214)');setTimeout(()=>location.reload(),500)};

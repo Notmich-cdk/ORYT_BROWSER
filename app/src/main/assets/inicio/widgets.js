@@ -1,7 +1,7 @@
 const leer=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const poner=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('No se pudo guardar')}};
 const nodo=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(t==='button')e.type='button';return e};
-const TIPOS={reloj:'Reloj',crono:'Cronómetro',timer:'Temporizador',nota:'Nota',tareas:'Tareas',calendario:'Calendario',contador:'Contador',calc:'Calculadora'};
+const TIPOS={reloj:'Reloj',crono:'Cronómetro',timer:'Temporizador',nota:'Nota',tareas:'Tareas',calendario:'Calendario',contador:'Contador',calc:'Calculadora',digital:'Reloj digital',fecha:'Fecha',favoritos:'Favoritos'};
 let relojes=[],tic=0;
 // Cada página guarda solo su widget, para no pisar lo que cambió otra
 function guardarUno(w){const a=leer('wg',[]),i=a.findIndex(o=>o.id===w.id);if(i<0)return;a[i]=w;poner('wg',a)}
@@ -36,4 +36,7 @@ t=t.replace(/-/g,' - ').replace(/\^/g,'**').replace(/%/g,'/100').replace(/√\s*
 try{const r=Function('return ('+t+')')();return Number.isFinite(r)?+r.toPrecision(10):null}catch(e){return null}}
 function calc_w(c,w){const i=nodo('input','op_c'),r=nodo('div','res');i.placeholder='20+20';i.inputMode='tel';i.maxLength=60;i.value=w.d||'';
 const ver=()=>{const t=calcular(i.value);r.textContent='= '+(t===null?0:t)};i.oninput=()=>{w.d=i.value;salvar(w);ver()};c.append(i,r);ver()}
-const HACER={calc:calc_w,reloj:reloj_w,crono:tiempo_w,timer:tiempo_w,nota:nota_w,tareas:tareas_w,calendario:calendario_w,contador:contador_w};
+function digital_w(c){const h=nodo('div','grande'),f=nodo('div','lectura');c.append(h,f);relojes.push(()=>{const d=new Date();h.textContent=d.toLocaleTimeString('es-MX',{hour12:false});f.textContent=d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})})}
+function fecha_w(c){const s=nodo('div','f_sem'),n=nodo('div','f_num'),m=nodo('div','f_sem');c.append(s,n,m);relojes.push(()=>{const d=new Date();s.textContent=d.toLocaleDateString('es-MX',{weekday:'long'});n.textContent=d.getDate();m.textContent=d.toLocaleDateString('es-MX',{month:'long'})})}
+function favoritos_w(c){const g=nodo('div','favs');[['Spotify','#1db954','https://open.spotify.com'],['Instagram','#d6336c','https://www.instagram.com'],['YouTube','#e62117','https://m.youtube.com'],['TikTok','#111','https://www.tiktok.com'],['Discord','#5865f2','https://discord.com/app'],['Twitch','#9146ff','https://m.twitch.tv'],['GitHub','#444c56','https://github.com'],['Wikipedia','#777','https://es.m.wikipedia.org']].forEach(([n,col,u])=>{const a=nodo('a','',n[0]);a.href=u;a.title=n;a.style.background=col;g.append(a)});c.append(g)}
+const HACER={digital:digital_w,fecha:fecha_w,favoritos:favoritos_w,calc:calc_w,reloj:reloj_w,crono:tiempo_w,timer:tiempo_w,nota:nota_w,tareas:tareas_w,calendario:calendario_w,contador:contador_w};

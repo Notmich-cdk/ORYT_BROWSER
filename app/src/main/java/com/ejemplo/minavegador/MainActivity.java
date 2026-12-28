@@ -350,7 +350,7 @@ public class MainActivity extends Activity {
 
     // ---- Widgets flotantes: se ven encima de las páginas ----
     private static final String[][] WIDGETS = {{"reloj", "Reloj"}, {"crono", "Cronómetro"}, {"timer", "Temporizador"},
-            {"nota", "Nota"}, {"tareas", "Tareas"}, {"calendario", "Calendario"}, {"contador", "Contador"}, {"calc", "Calculadora"}};
+            {"nota", "Nota"}, {"tareas", "Tareas"}, {"calendario", "Calendario"}, {"contador", "Contador"}, {"calc", "Calculadora"}, {"digital", "Reloj digital"}, {"fecha", "Fecha"}, {"favoritos", "Favoritos"}};
 
     private static final class Flota {
         long id;
@@ -487,7 +487,9 @@ public class MainActivity extends Activity {
 
         f.vista = new Pagina(this);
         f.vista.setViewBackend(GeckoView.BACKEND_TEXTURE_VIEW);
-        f.vista.coverUntilFirstPaint(Color.TRANSPARENT);
+        f.vista.coverUntilFirstPaint(Color.rgb(38, 39, 45));
+        f.caja.setBackground(redondo(Color.rgb(38, 39, 45), 18));
+        f.caja.setClipToOutline(true);
         f.vista.sesion.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
             @Override
             public GeckoResult<AllowOrDeny> onLoadRequest(GeckoSession s, LoadRequest r) {
@@ -501,17 +503,16 @@ public class MainActivity extends Activity {
                         android.util.Log.w("nav", e);
                     }
                 }
+                if (u.startsWith("http") && web != null) web.loadUrl(u); // favoritos
                 return GeckoResult.fromValue(AllowOrDeny.DENY);
             }
         });
         f.vista.sesion.setPromptDelegate(dialogos());
         conectar(f.vista);
         f.vista.sesion.open(motorWeb);
-        f.vista.sesion.getCompositorController().setClearColor(Color.TRANSPARENT);
+        f.vista.sesion.getCompositorController().setClearColor(Color.rgb(38, 39, 45));
         f.vista.setSession(f.vista.sesion);
         f.caja.addView(f.vista);
-        transparentar(f.vista);
-        f.vista.post(() -> transparentar(f.vista));
         capaFlotas.addView(f.caja, new FrameLayout.LayoutParams(-2, -2));
         medirFlota(f);
         f.vista.loadUrl(WIDGET + "?id=" + f.id + "&t=" + f.tipo + "&s=" + f.escala + (nuevo ? "&n=1" : ""));
