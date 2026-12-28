@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Inicio</title>
-<link rel="preconnect" href="https://www.bing.com">
+<link rel="preconnect" href="https://www.bing.com"><link rel="preconnect" href="https://m.youtube.com">
 <style>
 html,body{touch-action:pan-x pan-y}
 *{box-sizing:border-box;margin:0;padding:0;font-family:Roboto,sans-serif}
@@ -148,9 +148,9 @@ body.privada #beta,body.escribiendo #beta{display:none}
 body.sin-frase #frase,body.sin-marca #inicio>img,body.sin-marca #inicio h1,body.sin-marca #beta{display:none}
 body.quieto *{animation:none!important;transition:none!important}
 
-/* VANTYX: acabado sobrio */
+/* ORYT BROWSER: acabado sobrio */
 body,body.seccion #app{background:#101114}
-h1{font-size:22px;font-weight:600;letter-spacing:.32em;padding-left:.32em;margin-top:12px}
+h1{font-size:22px;font-weight:600;letter-spacing:.16em;padding-left:.16em;margin-top:12px}
 #inicio img{width:104px}
 #beta{display:block;font-size:11px;color:#8b9098;margin-top:4px}
 #hora{font-size:32px;font-weight:300;font-variant-numeric:tabular-nums}#fecha{font-size:13px;color:#a7abb3}
@@ -166,6 +166,15 @@ form{background:#1a1c21;border-color:#2c2f36;border-radius:16px;box-shadow:none}
 #lateral{background:#16181c;border-radius:0;border-right:1px solid #2c2f36}
 #lateral button{border-radius:10px;font-size:15px}#lateral button.activo{background:#24272e}
 #foco{background:#1a1c21ee;border:1px solid #2c2f36;border-radius:12px}
+#hora,#fecha,#menu,h1,#frase,#beta,.acc{color:#fff;text-shadow:0 1px 6px #000a}
+.acc i{transition:transform .12s;will-change:transform}
+#inicio{animation:entra .25s ease-out}@keyframes entra{from{opacity:0;transform:translateY(8px)}}
+body.claro{color:#1c1d21}body.claro.seccion #app{background:#f6f4f1}
+body.claro :is(.caja,#clima,.acc i,form,.op,#lateral,#foco){background:#fffffff2;border-color:#ddd8d2;color:#1c1d21}
+body.claro :is(.fila,.cambio,.filtro,#lateral button.activo){background:#efebe6;color:#1c1d21}
+body.claro #q{color:#1c1d21}body.claro .caja h2{color:#5d5f66}
+body.claro.seccion :is(#volver,#titulo){color:#1c1d21;text-shadow:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style><link rel="stylesheet" href="widgets.css"></head><body>
 <div id="foto_fondo" hidden></div><video id="video_fondo" muted loop playsinline autoplay hidden></video><div id="noche"></div>
 <div id="app">
@@ -173,7 +182,7 @@ form{background:#1a1c21;border-color:#2c2f36;border-radius:16px;box-shadow:none}
 <button type="button" id="mas_w" aria-label="Añadir widget">＋</button><button id="clima"><span id="temp">-- °C</span><small id="ciudad"></small></button><button type="button" id="cuenta" aria-label="Cuenta de Bing"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button></header>
 <main>
 <section id="inicio">
-<img src="logo.webp" alt="" width="104"><h1>VANTYX</h1><span id="beta">Beta 1.0</span><p id="aviso"><b>Pestaña privada</b><br>No se guarda historial ni se recupera al cerrar. Las cookies y sesiones se comparten con tus otras pestañas, y tu red todavía puede ver lo que visitas.</p><button id="frase"></button></section>
+<img src="logo.webp" alt="" width="104"><h1>ORYT BROWSER</h1><span id="beta">Beta 1.0</span><p id="aviso"><b>Pestaña privada</b><br>No se guarda historial ni se recupera al cerrar. Las cookies y sesiones se comparten con tus otras pestañas, y tu red todavía puede ver lo que visitas.</p><button id="frase"></button></section>
 <section id="panel" class="caja" hidden></section>
 <section id="config" class="caja" hidden>
 <label class="op">Usar una foto como fondo<input id="foto" type="file" accept="image/*" hidden></label>
@@ -189,6 +198,7 @@ form{background:#1a1c21;border-color:#2c2f36;border-radius:16px;box-shadow:none}
 <h2>Más ajustes</h2><div id="masajustes"></div>
 <h2>Tu color</h2><div id="rueda"><i></i></div><input id="luz" type="range" min="35" max="100" value="100" aria-label="Brillo">
 <h2>Temas completos</h2><div id="temas" class="trio" style="flex-wrap:wrap"></div>
+<h2>Fondos de Japón</h2><div class="trio"><button class="op" data-jp="jp0">Atardecer</button><button class="op" data-jp="jp1">Sakura</button><button class="op" data-jp="jp2">Noche</button></div>
 <h2>Fondos de color</h2><div id="degradados" class="fila_c"></div>
 <label class="rango">Oscurecer foto <input type="range" id="sombra" min="0" max="80"></label>
 <label class="rango">Desenfocar foto <input type="range" id="borroso" min="0" max="16"></label>
@@ -224,9 +234,9 @@ form{background:#1a1c21;border-color:#2c2f36;border-radius:16px;box-shadow:none}
 <button class="op" id="predet">Usar como navegador predeterminado</button>
 <p id="sistema" style="white-space:pre-line;font-size:13px;color:#9aa0a6"></p>
 <h2>Acerca de</h2>
-<button class="op" id="acerca">Acerca de VANTYX</button>
+<button class="op" id="acerca">Acerca de ORYT BROWSER</button>
 <div id="info" hidden>
-<p>VANTYX, Beta 1.0</p>
+<p>ORYT BROWSER, Beta 1.0</p>
 <p>Muestra las páginas con GeckoView (el motor de Firefox).</p>
 <p>Tu historial, marcadores y ajustes se guardan en este teléfono.</p>
 <p>Tus búsquedas van al buscador que elijas; la ciudad del clima va a Open-Meteo. Las tendencias se consultan a Google Trends y, mientras escribes, el texto se envía a Bing para sugerirte búsquedas (no en pestañas privadas).</p>

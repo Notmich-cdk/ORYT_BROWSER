@@ -878,7 +878,7 @@ public class MainActivity extends Activity {
         filtro = "";
         cuadricula = new LinearLayout(this);
         cuadricula.setOrientation(LinearLayout.VERTICAL);
-        cuadricula.setBackgroundColor(Color.rgb(20, 20, 20));
+        cuadricula.setBackgroundColor(cPanel());
         cuadricula.setClickable(true);
 
         FrameLayout arriba = new FrameLayout(this);
@@ -890,15 +890,16 @@ public class MainActivity extends Activity {
         arriba.addView(mas, new FrameLayout.LayoutParams(dp(48), dp(48),
                 android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL));
         cuentaTabs = new TextView(this);
-        cuentaTabs.setTextColor(TEXTO);
+        cuentaTabs.setTextColor(cTexto());
         cuentaTabs.setTextSize(14);
         cuentaTabs.setTypeface(Typeface.DEFAULT_BOLD);
         cuentaTabs.setGravity(android.view.Gravity.CENTER);
-        android.graphics.drawable.GradientDrawable marco = redondo(BARRA, 7);
-        marco.setStroke(dp(2), TEXTO);
+        android.graphics.drawable.GradientDrawable marco = redondo(cTarjeta(), 7);
+        marco.setStroke(dp(2), cTexto());
         cuentaTabs.setBackground(marco);
         arriba.addView(cuentaTabs, new FrameLayout.LayoutParams(dp(28), dp(28), android.view.Gravity.CENTER));
         final Button menuTabs = boton("⋮", null);
+        menuTabs.setTextColor(cTexto());
         menuTabs.setOnClickListener(v -> {
             PopupMenu m = new PopupMenu(this, menuTabs);
             m.getMenu().add("Cerrar todas las pestañas");
@@ -921,14 +922,27 @@ public class MainActivity extends Activity {
         rollo.addView(filasTabs);
         cuadricula.addView(rollo, new LinearLayout.LayoutParams(-1, 0, 1f));
 
+        animarTabs = true;
         llenarCuadricula();
+        animarTabs = false;
         cuerpoWeb.addView(cuadricula, new FrameLayout.LayoutParams(-1, -1));
         cuadricula.setAlpha(0f);
-        cuadricula.setScaleX(1.08f);
-        cuadricula.setScaleY(1.08f);
         cuadricula.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator());
     }
+
+    // Tema: 0 = el del teléfono, 1 = claro, 2 = oscuro
+    private boolean claro() {
+        int tema = getPreferences(MODE_PRIVATE).getInt("tema", 0);
+        if (tema != 0) return tema == 1;
+        return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                != android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+    private int cPanel() { return claro() ? Color.rgb(246, 244, 241) : Color.rgb(16, 17, 20); }
+    private int cTarjeta() { return claro() ? Color.WHITE : Color.rgb(34, 37, 43); }
+    private int cTexto() { return claro() ? Color.rgb(28, 29, 33) : TEXTO; }
+    private boolean animarTabs;
+    private void recargarTema() { for (Pagina w : paginas) enviarDatos(w); }
 
     private void llenarCuadricula() {
         filasTabs.removeAllViews();
@@ -948,7 +962,7 @@ public class MainActivity extends Activity {
             puestas++;
             LinearLayout tarjeta = new LinearLayout(this);
             tarjeta.setOrientation(LinearLayout.VERTICAL);
-            android.graphics.drawable.GradientDrawable forma = redondo(Color.rgb(71, 71, 71), 20);
+            android.graphics.drawable.GradientDrawable forma = redondo(cTarjeta(), 20);
             if (w == web) forma.setStroke(dp(2), acento);
             tarjeta.setBackground(forma);
             tarjeta.setPadding(dp(5), 0, dp(5), dp(5));
@@ -963,20 +977,26 @@ public class MainActivity extends Activity {
             cab.addView(icono, li);
             TextView titulo = new TextView(this);
             titulo.setText(t);
-            titulo.setTextColor(TEXTO);
+            titulo.setTextColor(cTexto());
             titulo.setSingleLine();
             titulo.setEllipsize(android.text.TextUtils.TruncateAt.END);
             titulo.setPadding(dp(10), 0, 0, 0);
             cab.addView(titulo, new LinearLayout.LayoutParams(0, -2, 1f));
-            cab.addView(boton("×", () -> {
-                cerrar(w);
-                if (cuadricula != null) llenarCuadricula();
-            }), new LinearLayout.LayoutParams(dp(38), -1));
+            Button equis = boton("×", null);
+            equis.setTextColor(cTexto());
+            equis.setOnClickListener(v -> {
+                v.setEnabled(false);
+                tarjeta.animate().alpha(0f).scaleX(.8f).scaleY(.8f).setStartDelay(0).setDuration(150).withEndAction(() -> {
+                    cerrar(w);
+                    if (cuadricula != null) llenarCuadricula();
+                });
+            });
+            cab.addView(equis, new LinearLayout.LayoutParams(dp(38), -1));
             tarjeta.addView(cab, new LinearLayout.LayoutParams(-1, dp(46)));
 
             ImageView foto = new ImageView(this);
             foto.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            foto.setBackground(redondo(FONDO, 16));
+            foto.setBackground(redondo(cPanel(), 16));
             foto.setClipToOutline(true);
             if (w.mini != null) foto.setImageBitmap(w.mini);
             tarjeta.addView(foto, new LinearLayout.LayoutParams(-1, altoFoto));
@@ -985,6 +1005,12 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams lt = new LinearLayout.LayoutParams(0, -2, 1f);
             lt.setMargins(dp(6), dp(6), dp(6), dp(6));
             fila.addView(tarjeta, lt);
+            if (animarTabs) {
+                tarjeta.setAlpha(0f);
+                tarjeta.setTranslationY(dp(28));
+                tarjeta.animate().alpha(1f).translationY(0).setStartDelay(Math.min(puestas, 8) * 35L).setDuration(220)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).withLayer();
+            }
         }
         if (puestas % 2 == 1) fila.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
     }
@@ -1967,7 +1993,7 @@ public class MainActivity extends Activity {
             else { resumirUrl = u; web.reload(); }
         } });
         fila(lista, menu, "buscar", "¿Cómo se usa?", new Runnable() { public void run() {
-            new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Cómo usar VANTYX")
+            new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Cómo usar ORYT BROWSER")
                     .setMessage("• Buscar: toca la barra de arriba, escribe y pulsa Enter.\n\n"
                             + "• Regresar: toca la flecha ←.\n\n"
                             + "• Ver tus pestañas: toca el cuadro de cuatro partes.\n\n"
@@ -1986,6 +2012,11 @@ public class MainActivity extends Activity {
         pc.addView(s);
         fila(lista, menu, "imprimir", "Imprimir", new Runnable() { public void run() { imprimir(); } });
         linea(lista);
+        fila(lista, menu, "luna", "Tema: " + new String[] {"del teléfono", "claro", "oscuro"}[getPreferences(MODE_PRIVATE).getInt("tema", 0)], new Runnable() { public void run() {
+            android.content.SharedPreferences p = getPreferences(MODE_PRIVATE);
+            p.edit().putInt("tema", (p.getInt("tema", 0) + 1) % 3).apply();
+            recargarTema();
+        } });
         fila(lista, menu, "widget", "Añadir widget flotante", new Runnable() { public void run() { anadirFlotante(); } });
         fila(lista, menu, "extension", "Extensiones de Firefox", new Runnable() { public void run() { extensionesFirefox(); } });
         fila(lista, menu, "extension", "Mis scripts", new Runnable() { public void run() { misExtensiones(); } });
@@ -2118,9 +2149,10 @@ public class MainActivity extends Activity {
         hoja.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         LinearLayout todo = new LinearLayout(this);
         todo.setOrientation(LinearLayout.VERTICAL);
-        todo.setBackground(redondo(PANEL, 24));
+        todo.setBackground(redondo(cPanel(), 24));
         todo.setPadding(dp(8), dp(10), dp(8), dp(8));
-        TextView nombre = renglon(Character.toUpperCase(clave.charAt(0)) + clave.substring(1), 20, TEXTO);
+        TextView nombre = renglon(Character.toUpperCase(clave.charAt(0)) + clave.substring(1), 22, cTexto());
+        nombre.setPadding(dp(10), dp(6), 0, dp(10));
         nombre.setTypeface(Typeface.DEFAULT_BOLD);
         todo.addView(nombre);
         LinearLayout filas = new LinearLayout(this);
@@ -2135,9 +2167,9 @@ public class MainActivity extends Activity {
                 String sitio = u.startsWith("content://") ? "En tu teléfono" : Uri.parse(u).getHost();
                 LinearLayout fila = new LinearLayout(this);
                 fila.setOrientation(LinearLayout.VERTICAL);
-                fila.setPadding(0, dp(4), 0, dp(4));
-                fila.addView(renglon(t.length() == 0 || "null".equals(t) ? u : t, 15, TEXTO));
-                fila.addView(renglon(sitio == null ? u : sitio.replaceFirst("^www\\.", ""), 12, con(TEXTO, 150)));
+                fila.setPadding(dp(14), dp(10), dp(14), dp(10));
+                fila.addView(renglon(t.length() == 0 || "null".equals(t) ? u : t, 15, cTexto()));
+                fila.addView(renglon(sitio == null ? u : sitio.replaceFirst("^www\\.", ""), 12, con(cTexto(), 160)));
                 fila.setOnClickListener(v -> {
                     hoja.dismiss();
                     if (clave.equals("descargas")) abrirDescarga(u);
@@ -2145,13 +2177,16 @@ public class MainActivity extends Activity {
                 });
                 android.util.TypedValue onda = new android.util.TypedValue();
                 getTheme().resolveAttribute(android.R.attr.selectableItemBackground, onda, true);
-                fila.setBackgroundResource(onda.resourceId);
-                filas.addView(fila);
+                fila.setBackground(redondo(cTarjeta(), 14));
+                fila.setForeground(getDrawable(onda.resourceId));
+                LinearLayout.LayoutParams lr = new LinearLayout.LayoutParams(-1, -2);
+                lr.setMargins(dp(4), dp(3), dp(4), dp(3));
+                filas.addView(fila, lr);
             }
         } catch (JSONException e) {
             android.util.Log.w("nav", e);
         }
-        if (vistas.isEmpty()) filas.addView(renglon("Todavía no hay nada aquí", 15, con(TEXTO, 150)));
+        if (vistas.isEmpty()) filas.addView(renglon("Todavía no hay nada aquí", 15, con(cTexto(), 160)));
         android.widget.ScrollView rollo = new android.widget.ScrollView(this);
         rollo.addView(filas);
         todo.addView(rollo, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -2165,6 +2200,7 @@ public class MainActivity extends Activity {
                 .setNegativeButton("Cancelar", null).show()), new LinearLayout.LayoutParams(0, dp(46), 1f));
         abajo.addView(boton("Cerrar", () -> hoja.dismiss()), new LinearLayout.LayoutParams(0, dp(46), 1f));
         todo.addView(abajo);
+        for (int n = 0; n < abajo.getChildCount(); n++) ((Button) abajo.getChildAt(n)).setTextColor(cTexto());
         hoja.setContentView(todo);
         hoja.show();
         android.view.Window v = hoja.getWindow();
@@ -2509,6 +2545,7 @@ public class MainActivity extends Activity {
             todo.put("ahorro", getPreferences(MODE_PRIVATE).getBoolean("ahorro2", false));
             todo.put("consumo", String.format("%.1f MB", Math.max(0, bytes() - bytesAlAbrir) / 1048576.0));
             todo.put("x_anuncios", sinAnuncios);
+            todo.put("claro", claro());
             todo.put("x_oscuro", getPreferences(MODE_PRIVATE).getBoolean("x_oscuro", false));
             todo.put("x_letra", getPreferences(MODE_PRIVATE).getBoolean("x_letra", false));
             todo.put("privada", privadas.contains(w));

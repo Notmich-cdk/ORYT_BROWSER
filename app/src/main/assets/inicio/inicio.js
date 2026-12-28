@@ -54,9 +54,14 @@ window.cargarTendencias=t=>{temas=t;pintarSug()};
 window.cargarSugerencias=(q,l)=>{guardadas.set(q,l);if(escrito().toLowerCase().startsWith(q.toLowerCase())){propuestas=l;pintarSug()}};
 let huella='';
 window.cargarDatos=d=>{const h=['color','foto','oscuro','posicion','ver','accesos','logo','nombre','mifrase','forma','h12','sombra','borroso','letra','busc','reloj','vidrio'].map(k=>{try{return localStorage.getItem(k)}catch(e){return ''}}).join('|');
-if(h!==huella){huella=h;todo()}flotan=d.flotantes||[];perfil(d.perfil_foto,d.perfil_nombre);pintarWidgets();margen(d.margen);document.body.classList.toggle('privada',!!d.privada);ajustes(d);datos=d;if(!$('panel').hidden&&document.querySelector('[data-v=historial].activo'))setTimeout(()=>{$('panel').textContent='';historial($('panel'))});motor=d.url;$('q').placeholder='Buscar con '+d.motor};
-function fondo(u){const f=$('foto_fondo'),s=leer('sombra',33)/100,b=leer('borroso',0),foto=u&&!u.startsWith('linear');f.hidden=!u;
-f.style.backgroundImage=!u?'':foto?`linear-gradient(rgba(0,0,0,${s}),rgba(0,0,0,${s})),url(${u})`:u;
+if(h!==huella){huella=h;todo()}flotan=d.flotantes||[];perfil(d.perfil_foto,d.perfil_nombre);pintarWidgets();margen(d.margen);document.body.classList.toggle('privada',!!d.privada);document.body.classList.toggle('claro',!!d.claro);ajustes(d);datos=d;if(!$('panel').hidden&&document.querySelector('[data-v=historial].activo'))setTimeout(()=>{$('panel').textContent='';historial($('panel'))});motor=d.url;$('q').placeholder='Buscar con '+d.motor};
+// Fondos japoneses dibujados en SVG: sol, Fuji, torii y pétalos
+function japon(k){const [a,b,s,m]={jp0:['#3b1c6e','#ff7a59','#ffd166','#2b2d6e'],jp1:['#7ec8f2','#ffc2d9','#ff5d73','#5b6fb5'],jp2:['#070b2a','#3a2a7a','#f4f1ff','#1b1f4d']}[k]||['#3b1c6e','#ff7a59','#ffd166','#2b2d6e'];
+let p='';for(let i=0;i<34;i++)p+=`<ellipse cx="${i*97%400}" cy="${i*173%800}" rx="5" ry="3" fill="#ffb7cf" transform="rotate(${i*47%180} ${i*97%400} ${i*173%800})"/>`;
+const g=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="c" x2="0" y2="1"><stop stop-color="${a}"/><stop offset=".8" stop-color="${b}"/></linearGradient></defs><path fill="url(#c)" d="M0 0h400v800H0z"/><circle cx="280" cy="390" r="80" fill="${s}"/><path fill="${m}" d="M-60 680L165 430q35-15 70 0L460 680z"/><path fill="#fff" d="M165 430q35-15 70 0l40 45-30-10-22 22-25-22-25 20-20-18-28 8z"/><path fill="#171a3d" d="M0 660q200-40 400 0v140H0z"/><path fill="#e63946" d="M40 590q70 14 140 0l-4 20H44zM55 625h110v12H55zM68 605h14v120H68zM138 605h14v120h-14z"/>${p}</svg>`;
+return 'url("data:image/svg+xml,'+encodeURIComponent(g)+'")'}
+function fondo(u){u=u||'jp0';const f=$('foto_fondo'),s=leer('sombra',33)/100,b=leer('borroso',0),jp=u.startsWith('jp'),foto=!jp&&!u.startsWith('linear');f.hidden=!u;
+f.style.backgroundImage=jp?japon(u):foto?`linear-gradient(rgba(0,0,0,${s}),rgba(0,0,0,${s})),url(${u})`:u;
 f.style.filter=foto&&b?`blur(${b}px)`:'';f.style.transform=foto&&b?'scale(1.08)':''}
 fondo(leer('foto',null));if(leer('oscuro',false))document.body.classList.add('oscuro');
 const dibujos={GitHub:'M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16',YouTube:'M3 6h18v12H3z M10 9l5 3-5 3z',Discord:'M4 5h16v11H11l-5 4v-4H4z M9 10v1 M15 10v1',X:'M5 4l14 16 M19 4L5 20'};
@@ -137,14 +142,14 @@ c.onclick=t.onclick=()=>location.href=s.u});
 l.append(svg,el('p','nota','Cada estrella es un sitio: crece con las páginas que abres en él. La línea sigue tu recorrido. Toca una para volver.'))}
 color(leer('color','#c3b7fa'));paleta();visibles();
 function estilo(){$('logo').value=leer('logo',124);const i=document.querySelector('#inicio>img');i.style.width=leer('logo',124)+'px';i.style.display=leer('logo',124)<20?'none':'';
-document.querySelector('h1').textContent=leer('nombre','VANTYX');if(leer('mifrase',''))$('frase').textContent=leer('mifrase','');
+document.querySelector('h1').textContent=leer('nombre','ORYT BROWSER');if(leer('mifrase',''))$('frase').textContent=leer('mifrase','');
 document.body.dataset.forma=leer('forma','circulo');[...$('formas').children].forEach(b=>{const si=b.dataset.f===document.body.dataset.forma;b.style.background=si?'var(--acento)':'';b.style.color=si?'#202124':''});
 const c=$('reloj12');c.textContent='';interruptor(c,'Reloj de 12 horas',leer('h12',false),()=>{poner('h12',!leer('h12',false));estilo();reloj()})}
 [['circulo','Círculo'],['suave','Suave'],['cuadro','Cuadrado']].forEach(([k,n])=>{const b=document.createElement('button');b.className='op';b.dataset.f=k;b.textContent=n;b.onclick=()=>{poner('forma',k);estilo()};$('formas').append(b)});
 ['#1e1b4b,#7c3aed','#0f172a,#0ea5e9','#052e16,#16a34a','#431407,#ea580c','#4a044e,#db2777','#000000,#000000'].forEach(p=>{const u=`linear-gradient(160deg,${p})`,b=document.createElement('button');b.style.background=u;b.setAttribute('aria-label','Fondo '+p);b.onclick=()=>{poner('foto',u);fondo(u)};$('degradados').append(b)});
 ['sombra','borroso'].forEach(k=>{$(k).value=leer(k,k==='sombra'?33:0);$(k).oninput=()=>{poner(k,+$(k).value);fondo(leer('foto',null))}});
 $('logo').oninput=()=>{poner('logo',+$('logo').value);estilo()};
-$('nombre').onclick=()=>{const t=prompt('Nombre que quieres ver en el inicio',leer('nombre','VANTYX'));if(t===null)return;poner('nombre',t.trim().slice(0,30)||'VANTYX');estilo()};
+$('nombre').onclick=()=>{const t=prompt('Nombre que quieres ver en el inicio',leer('nombre','ORYT BROWSER'));if(t===null)return;poner('nombre',t.trim().slice(0,30)||'ORYT BROWSER');estilo()};
 $('mifrase').onclick=()=>{const t=prompt('Tu frase (déjala vacía para volver a las frases)',leer('mifrase',''));if(t===null)return;poner('mifrase',t.trim().slice(0,120));if(t.trim())estilo();else otra()};
 $('frase').onclick=()=>{if(!leer('mifrase',''))otra()};
 estilo();reloj();
@@ -285,3 +290,5 @@ document.addEventListener('visibilitychange',()=>{const e=$('inicio');if(!docume
 [['sin-frase','Ocultar la frase'],['sin-marca','Ocultar el venado y el nombre'],['quieto','Sin animaciones']].forEach(([k,n])=>{
 const l=nodo('label','op'),c=nodo('input');c.type='checkbox';c.checked=leer(k,false);document.body.classList.toggle(k,c.checked);
 c.onchange=()=>{poner(k,c.checked);document.body.classList.toggle(k,c.checked)};l.append(c,' '+n);$('masajustes').append(l)});
+
+document.querySelectorAll('[data-jp]').forEach(b=>b.onclick=()=>{poner('foto',b.dataset.jp);fondo(b.dataset.jp)});

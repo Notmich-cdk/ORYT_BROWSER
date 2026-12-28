@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/icono.png" width="140" alt="Venado de VANTYX">
+<img src="docs/icono.png" width="140" alt="Venado de ORYT BROWSER">
 
-# VANTYX
+# ORYT BROWSER
 
 **Tu navegador, a tu estilo.**
 
