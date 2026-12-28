@@ -1934,6 +1934,30 @@ public class MainActivity extends Activity {
 
     private LinearLayout filaCuentas;
 
+    private void traducir() {
+        final String u = web == null ? null : web.getUrl();
+        if (u == null || !u.startsWith("http")) { avisar("Abre primero una página"); return; }
+        final String[] nombres = {"Español", "English", "日本語", "한국어", "中文", "Português", "Français", "Deutsch", "Italiano"};
+        final String[] claves = {"es", "en", "ja", "ko", "zh-CN", "pt", "fr", "de", "it"};
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Traducir a")
+                .setItems(nombres, (d, n) -> {
+                    Uri pagina = Uri.parse(u);
+                    String host = String.valueOf(pagina.getHost());
+                    if (host.endsWith(".translate.goog")) {
+                        // Ya está traducida: solo se cambia el idioma, sin traducir la traducción
+                        Uri.Builder nueva = pagina.buildUpon().clearQuery();
+                        for (String p : pagina.getQueryParameterNames())
+                            if (!"_x_tr_tl".equals(p))
+                                for (String valor : pagina.getQueryParameters(p)) nueva.appendQueryParameter(p, valor);
+                        web.loadUrl(nueva.appendQueryParameter("_x_tr_tl", claves[n]).build().toString());
+                    } else web.loadUrl("https://translate.google.com/translate?sl=auto&tl=" + claves[n]
+                            + "&hl=" + claves[n] + "&u=" + Uri.encode(u));
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
     private void pintarCuentasMenu() {
         filaCuentas.removeAllViews();
         JSONArray cuentas;
@@ -2092,20 +2116,14 @@ public class MainActivity extends Activity {
         fila(lista, menu, "descargas", "Descargas", new Runnable() { public void run() { seccion("descargas"); } });
         linea(lista);
         fila(lista, menu, "acceso", "Añadir acceso directo", new Runnable() { public void run() { accesoDirecto(); } });
-        fila(lista, menu, "buscar", "Traducir al español", new Runnable() { public void run() {
-            String u = web.getUrl();
-            if (u == null || !u.startsWith("http")) avisar("Abre primero una página");
-            else if (String.valueOf(Uri.parse(u).getHost()).startsWith("www.google."))
-                web.loadUrl(Uri.parse(u).buildUpon().appendQueryParameter("hl", "es").build().toString());
-            else web.loadUrl("https://translate.google.com/translate?sl=auto&tl=es&u=" + Uri.encode(u));
-        } });
+        fila(lista, menu, "buscar", "Traducir página", new Runnable() { public void run() { traducir(); } });
         fila(lista, menu, "buscar", "Resumir página", new Runnable() { public void run() {
             String u = web.getUrl();
             if (u == null || !u.startsWith("http")) avisar("Abre primero una página");
             else { resumirUrl = u; web.reload(); }
         } });
         fila(lista, menu, "buscar", "¿Cómo se usa?", new Runnable() { public void run() {
-            new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Cómo usar ORYT BROWSER")
+            new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Cómo usar ORYT")
                     .setMessage("• Buscar: toca la barra de arriba, escribe y pulsa Enter.\n\n"
                             + "• Regresar: toca la flecha ←.\n\n"
                             + "• Ver tus pestañas: toca los dos cuadritos.\n\n"

@@ -8,8 +8,8 @@ setInterval(()=>{if(fin&&!document.hidden)cuenta()},1000);
 $('foco').onclick=()=>{if(!fin){if(confirm('Durante 25 minutos se bloquean YouTube, X, Discord, Facebook, Instagram, TikTok y Reddit. Si terminas, ganas un árbol. ¿Empezar?'))nativo('foco')}
 else if(confirm('¿Salir ya? No ganarás el árbol.'))nativo('salir-foco')};
 function interruptor(c,texto,activo,al){const b=el('button','sw'+(activo?' si':''));b.append(el('span','',texto),el('i','',activo?'Activado':'Apagado'));b.onclick=al;c.append(b)}
-const partes=[['clima','Clima'],['frase','Frase motivadora'],['accesos','Accesos rápidos'],['foco','Modo concentración'],['bosque','Bosque'],['tendencias','Tendencias de búsqueda'],['lienzo','Widgets']];
-function visibles(){const v=leer('ver',{}),c=$('ver');c.textContent='';partes.forEach(([id,n])=>{const si=v[id]!==false;$(id).hidden=!si;
+const partes=[['clima','Clima'],['frase','Frase motivadora'],['accesos','Accesos rápidos'],['foco','Modo concentración'],['bosque','Bosque'],['tendencias','Tendencias de búsqueda'],['lienzo','Widgets flotantes'],['wreloj','Widget de reloj'],['wnotas','Widget de notas']];
+function visibles(){const v=leer('ver',{}),c=$('ver');c.textContent='';partes.forEach(([id,n])=>{const si=v[id]??!['wreloj','wnotas'].includes(id);$(id).hidden=!si;
 interruptor(c,n,si,()=>{poner('ver',{...v,[id]:!si});visibles()})})}
 function color(h){document.documentElement.style.setProperty('--acento',h)}
 function paleta(){const c=$('colores');['#c3b7fa','#8ab4f8','#81c995','#fdd663','#f28b82','#ff8bcb','#78d9ec'].forEach(h=>{const b=el('button');b.style.background=h;b.setAttribute('aria-label','Color '+h);b.onclick=()=>{poner('color',h);color(h);nativo('color-'+h.slice(1))};c.append(b)})}
@@ -60,7 +60,10 @@ function japon(k){const [a,b,s,m]={jp0:['#3b1c6e','#ff7a59','#ffd166','#2b2d6e']
 let p='';for(let i=0;i<34;i++)p+=`<ellipse cx="${i*97%400}" cy="${i*173%800}" rx="5" ry="3" fill="#ffb7cf" transform="rotate(${i*47%180} ${i*97%400} ${i*173%800})"/>`;
 const g=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="c" x2="0" y2="1"><stop stop-color="${a}"/><stop offset=".8" stop-color="${b}"/></linearGradient></defs><path fill="url(#c)" d="M0 0h400v800H0z"/><circle cx="280" cy="390" r="80" fill="${s}"/><path fill="${m}" d="M-60 680L165 430q35-15 70 0L460 680z"/><path fill="#fff" d="M165 430q35-15 70 0l40 45-30-10-22 22-25-22-25 20-20-18-28 8z"/><path fill="#171a3d" d="M0 660q200-40 400 0v140H0z"/><path fill="#e63946" d="M40 590q70 14 140 0l-4 20H44zM55 625h110v12H55zM68 605h14v120H68zM138 605h14v120h-14z"/>${p}</svg>`;
 return 'url("data:image/svg+xml,'+encodeURIComponent(g)+'")'}
-function fondo(u){u=u||'jp0';const f=$('foto_fondo'),s=leer('sombra',33)/100,b=leer('borroso',0),jp=u.startsWith('jp'),foto=!jp&&!u.startsWith('linear');f.hidden=!u;
+let urlFoto='',claveFoto='';
+const guardaFondo=(modo,hacer)=>new Promise((ok,mal)=>{const p=indexedDB.open('fondos',1);p.onupgradeneeded=()=>p.result.createObjectStore('f');p.onerror=()=>mal(p.error);
+p.onsuccess=()=>{const t=p.result.transaction('f',modo),r=hacer(t.objectStore('f'));t.oncomplete=()=>{p.result.close();ok(r.result)};t.onerror=t.onabort=()=>{p.result.close();mal(t.error)}}});
+function fondo(u){if(u&&u.startsWith('idb:')){if(u!==claveFoto){guardaFondo('readonly',s=>s.get('foto')).then(b=>{if(!b||leer('foto',null)!==u)return;if(urlFoto)URL.revokeObjectURL(urlFoto);urlFoto=URL.createObjectURL(b);claveFoto=u;fondo(u)});return}u=urlFoto}u=u||'jp0';const f=$('foto_fondo'),s=leer('sombra',33)/100,b=leer('borroso',0),jp=u.startsWith('jp'),foto=!jp&&!u.startsWith('linear');f.hidden=!u;
 f.style.backgroundImage=jp?japon(u):foto?`linear-gradient(rgba(0,0,0,${s}),rgba(0,0,0,${s})),url(${u})`:u;
 f.style.filter=foto&&b?`blur(${b}px)`:'';f.style.transform=foto&&b?'scale(1.08)':''}
 fondo(leer('foto',null));if(leer('oscuro',false))document.body.classList.add('oscuro');
@@ -98,11 +101,8 @@ $('luna').onclick=()=>poner('oscuro',document.body.classList.toggle('oscuro'));
 $('oscurecer').onclick=()=>$('luna').click();
 $('original').onclick=()=>{poner('foto',null);fondo(null)};
 $('quitar').onclick=()=>{poner('accesos',[]);accesos()};
-$('foto').onchange=e=>{const file=e.target.files[0];if(!file)return;const img=new Image();
-img.onload=()=>{for(const [lado,q] of [[3200,.95],[2560,.93],[2048,.9],[1600,.85]]){
-const k=Math.min(1,lado/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',q);
-try{localStorage.setItem('foto',JSON.stringify(u))}catch(err){continue}poner('foto',u);fondo(u);break}URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(file)};
+$('foto').onchange=e=>{const file=e.target.files[0];if(!file)return;
+guardaFondo('readwrite',s=>s.put(file,'foto')).then(()=>{const u='idb:'+Date.now();poner('foto',u);fondo(u)}).catch(()=>alert('No se pudo guardar el fondo'))};
 function posicion(p){const f=$('bloque');
 if(p==='arriba')document.querySelector('header').after(f);else if(p==='abajo')$('app').append(f);else $('inicio').append(f);
 document.querySelectorAll('[data-pos]').forEach(b=>b.style.background=b.dataset.pos===p?'#6d54c9':'')}
@@ -145,14 +145,14 @@ c.onclick=t.onclick=()=>location.href=s.u});
 l.append(svg,el('p','nota','Cada estrella es un sitio: crece con las páginas que abres en él. La línea sigue tu recorrido. Toca una para volver.'))}
 color(leer('color','#c3b7fa'));paleta();visibles();
 function estilo(){$('logo').value=leer('logo',124);const i=document.querySelector('#inicio>img');i.style.width=leer('logo',124)+'px';i.style.display=leer('logo',124)<20?'none':'';
-document.querySelector('h1').textContent=leer('nombre','ORYT BROWSER');if(leer('mifrase',''))$('frase').textContent=leer('mifrase','');
+document.querySelector('h1').textContent=leer('nombre','ORYT');if(leer('mifrase',''))$('frase').textContent=leer('mifrase','');
 document.body.dataset.forma=leer('forma','circulo');[...$('formas').children].forEach(b=>{const si=b.dataset.f===document.body.dataset.forma;b.style.background=si?'var(--acento)':'';b.style.color=si?'#202124':''});
 const c=$('reloj12');c.textContent='';interruptor(c,'Reloj de 12 horas',leer('h12',false),()=>{poner('h12',!leer('h12',false));estilo();reloj()})}
 [['circulo','Círculo'],['suave','Suave'],['cuadro','Cuadrado']].forEach(([k,n])=>{const b=document.createElement('button');b.className='op';b.dataset.f=k;b.textContent=n;b.onclick=()=>{poner('forma',k);estilo()};$('formas').append(b)});
 ['#1e1b4b,#7c3aed','#0f172a,#0ea5e9','#052e16,#16a34a','#431407,#ea580c','#4a044e,#db2777','#000000,#000000'].forEach(p=>{const u=`linear-gradient(160deg,${p})`,b=document.createElement('button');b.style.background=u;b.setAttribute('aria-label','Fondo '+p);b.onclick=()=>{poner('foto',u);fondo(u)};$('degradados').append(b)});
 ['sombra','borroso'].forEach(k=>{$(k).value=leer(k,k==='sombra'?33:0);$(k).oninput=()=>{poner(k,+$(k).value);fondo(leer('foto',null))}});
 $('logo').oninput=()=>{poner('logo',+$('logo').value);estilo()};
-$('nombre').onclick=()=>{const t=prompt('Nombre que quieres ver en el inicio',leer('nombre','ORYT BROWSER'));if(t===null)return;poner('nombre',t.trim().slice(0,30)||'ORYT BROWSER');estilo()};
+$('nombre').onclick=()=>{const t=prompt('Nombre que quieres ver en el inicio',leer('nombre','ORYT'));if(t===null)return;poner('nombre',t.trim().slice(0,30)||'ORYT');estilo()};
 $('mifrase').onclick=()=>{const t=prompt('Tu frase (déjala vacía para volver a las frases)',leer('mifrase',''));if(t===null)return;poner('mifrase',t.trim().slice(0,120));if(t.trim())estilo();else otra()};
 $('frase').onclick=()=>{if(!leer('mifrase',''))otra()};
 estilo();reloj();
@@ -162,13 +162,13 @@ function marcar(){const m=(sel,si)=>document.querySelectorAll(sel).forEach(b=>b.
 m('#colores button',b=>b.getAttribute('aria-label')==='Color '+leer('color','#c3b7fa'));
 m('#degradados button',b=>leer('foto',null)===`linear-gradient(160deg,${b.getAttribute('aria-label').slice(6)})`);
 m('[data-pos]',b=>b.dataset.pos===leer('posicion','medio'));m('[data-f]',b=>b.dataset.f===leer('forma','circulo'));
-m('[data-letra]',b=>b.dataset.letra===leer('letra','normal'));m('[data-busc]',b=>b.dataset.busc===leer('busc','solido'))}
+m('[data-letra]',b=>b.dataset.letra===leer('letra','normal'));m('[data-busc]',b=>b.dataset.busc===leer('busc','cristal'))}
 function vidrio(){const c=$('vidrio');c.textContent='';interruptor(c,'Desenfocar lo que hay detrás de los widgets',leer('desenfoque',false),()=>{poner('desenfoque',!leer('desenfoque',false));document.body.classList.toggle('desenfoque',leer('desenfoque',false));vidrio()});
 interruptor(c,'Widgets transparentes',leer('vidrio',true)==='t',()=>{poner('vidrio',leer('vidrio',true)==='t'?true:'t');vidrio();ultimo='';pintarWidgets()});
 interruptor(c,'Widgets de cristal',leer('vidrio',true),()=>{poner('vidrio',!leer('vidrio',true));
 poner('wg',leer('wg',[]).map(w=>{delete w.v;return w}));vidrio();pintarWidgets();nativo('vidrio')})}
 function todo(){color(leer('color','#c3b7fa'));fondo(leer('foto',null));document.body.classList.toggle('oscuro',leer('oscuro',false));accesos();posicion(leer('posicion','medio'));visibles();estilo();reloj();
-vidrio();document.body.dataset.letra=leer('letra','normal');document.body.dataset.busc=leer('busc','solido');$('treloj').value=leer('reloj',36);$('hora').style.fontSize=leer('reloj',36)+'px';marcar()}
+vidrio();document.body.dataset.letra=leer('letra','normal');document.body.dataset.busc=leer('busc','cristal');$('treloj').value=leer('reloj',36);$('hora').style.fontSize=leer('reloj',36)+'px';marcar()}
 ['letra','busc'].forEach(k=>document.querySelectorAll('[data-'+k+']').forEach(b=>b.onclick=()=>{poner(k,b.dataset[k]);todo()}));
 $('treloj').oninput=()=>{poner('reloj',+$('treloj').value);todo()};
 $('restablecer').onclick=()=>{if(!confirm('¿Volver al estilo original? Tu historial y accesos no se borran.'))return;
@@ -328,3 +328,5 @@ $('cero').onclick=alCero;
 $('notas').oninput=()=>poner('notas',$('notas').value);$('notas').value=leer('notas','');
 document.addEventListener('visibilitychange',girar);girar();
 })();
+
+$('config').addEventListener('click',()=>document.dispatchEvent(new Event('visibilitychange'))); // reactiva el reloj al volver a ponerlo
