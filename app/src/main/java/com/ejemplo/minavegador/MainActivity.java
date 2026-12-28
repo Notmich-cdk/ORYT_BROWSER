@@ -102,7 +102,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(FONDO);
         getWindow().setNavigationBarColor(FONDO);
 
-        motor = Math.max(0, Math.min(MOTORES.length - 1, getPreferences(MODE_PRIVATE).getInt("motor2", 3)));
+        motor = Math.max(0, Math.min(MOTORES.length - 1, getPreferences(MODE_PRIVATE).getInt("motor2", 0)));
         tiras = new LinearLayout(this);
         tiras.setGravity(android.view.Gravity.BOTTOM);
         HorizontalScrollView scroll = new HorizontalScrollView(this);
@@ -679,6 +679,13 @@ public class MainActivity extends Activity {
             }
             @Override
             public void onCloseRequest(GeckoSession s) { cerrar(w); }
+            @Override
+            public void onContextMenu(GeckoSession s, int x, int y, ContextElement el) {
+                if (el.type != ContextElement.TYPE_IMAGE || el.srcUri == null) return;
+                new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Imagen")
+                        .setPositiveButton("Descargar", (d, b) -> bajarImagen(w, el.srcUri))
+                        .setNegativeButton("Cancelar", null).show();
+            }
             @Override
             public void onFullScreen(GeckoSession s, boolean completa) { pantallaCompleta(w, completa); }
             @Override
@@ -1929,6 +1936,8 @@ public class MainActivity extends Activity {
         fila(lista, menu, "buscar", "Traducir al español", new Runnable() { public void run() {
             String u = web.getUrl();
             if (u == null || !u.startsWith("http")) avisar("Abre primero una página");
+            else if (String.valueOf(Uri.parse(u).getHost()).startsWith("www.google."))
+                web.loadUrl(Uri.parse(u).buildUpon().appendQueryParameter("hl", "es").build().toString());
             else web.loadUrl("https://translate.google.com/translate?sl=auto&tl=es&u=" + Uri.encode(u));
         } });
         fila(lista, menu, "buscar", "Resumir página", new Runnable() { public void run() {
@@ -2736,8 +2745,56 @@ public class MainActivity extends Activity {
         }
     };
 
+    // Guarda en la carpeta Descargas lo que la página genera por sí misma (skins, imágenes)
+    private void guardar(final java.io.InputStream entrada, final String nombre, final String tipo) {
+        new Thread(() -> {
+            try (java.io.InputStream in = entrada) {
+                java.io.OutputStream salida;
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    android.content.ContentValues v = new android.content.ContentValues();
+                    v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, nombre);
+                    if (tipo != null) v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, tipo.split(";")[0]);
+                    salida = getContentResolver().openOutputStream(getContentResolver()
+                            .insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v));
+                } else {
+                    salida = new java.io.FileOutputStream(new java.io.File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), nombre));
+                }
+                try (java.io.OutputStream out = salida) {
+                    byte[] trozo = new byte[16384];
+                    for (int n; (n = in.read(trozo)) > 0; ) out.write(trozo, 0, n);
+                }
+                runOnUiThread(() -> avisar("Guardado en Descargas: " + nombre));
+            } catch (Exception e) {
+                android.util.Log.e("nav", "No se guardó", e);
+                runOnUiThread(() -> avisar("No se pudo guardar el archivo"));
+            }
+        }).start();
+    }
+
+    private void bajarImagen(Pagina w, String src) {
+        if (src.startsWith("http")) {
+            bajar(w, new WebResponse.Builder(src).build());
+        } else if (src.startsWith("data:image/") && src.contains(";base64,")) {
+            String tipo = src.substring(5, src.indexOf(';'));
+            byte[] datos = android.util.Base64.decode(src.substring(src.indexOf(',') + 1), android.util.Base64.DEFAULT);
+            guardar(new java.io.ByteArrayInputStream(datos), "imagen-" + System.currentTimeMillis()
+                    + "." + tipo.substring(6).split("\\+")[0], tipo);
+        } else {
+            avisar("Esta imagen no se puede descargar así");
+        }
+    }
+
     private void bajar(Pagina w, WebResponse respuesta) {
         String u = respuesta.uri;
+        if ((u.startsWith("blob:") || u.startsWith("data:")) && respuesta.body != null) {
+            String tipoB = null, disp = null;
+            for (java.util.Map.Entry<String, String> h : respuesta.headers.entrySet()) {
+                if ("content-type".equalsIgnoreCase(h.getKey())) tipoB = h.getValue();
+                if ("content-disposition".equalsIgnoreCase(h.getKey())) disp = h.getValue();
+            }
+            guardar(respuesta.body, URLUtil.guessFileName("https://x/descarga", disp, tipoB), tipoB);
+            return;
+        }
         try {
             if (respuesta.body != null) respuesta.body.close();
         } catch (java.io.IOException e) {
@@ -2758,7 +2815,8 @@ public class MainActivity extends Activity {
         }
         String nombre = URLUtil.guessFileName(u, disposicion, tipo);
         DownloadManager.Request r = new DownloadManager.Request(Uri.parse(u));
-        r.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, nombre);
+        if (android.os.Build.VERSION.SDK_INT >= 29) r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, nombre);
+        else r.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, nombre);
         r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
         long id = ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(r);
         if (!w.privada) {

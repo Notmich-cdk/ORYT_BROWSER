@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-let datos={historial:[],marcadores:[],descargas:[]},motor='https://www.google.com/search?q=';
+let datos={historial:[],marcadores:[],descargas:[]},motor='https://www.bing.com/search?q=';
 let fin=0;
 function cuenta(){if(!fin){$('foco').textContent='🦌 Modo concentración (25 min)';return}
 const s=Math.ceil((fin-Date.now())/1000);if(s<=0){fin=0;nativo('fin-foco');return}
@@ -228,7 +228,7 @@ const venado=document.querySelector('#inicio>img');venado.onclick=()=>{venado.cl
 venado.addEventListener('animationend',()=>venado.classList.remove('tiembla'));
 window.addEventListener('resize',acomodar);pintarWidgets();
 window.verSeccion=v=>document.querySelector('[data-v='+v+']').click();
-const destinos={img:'https://www.google.com/search?udm=2&q=',video:'https://www.google.com/search?udm=7&q=',yt:'https://m.youtube.com/results?search_query=',wiki:'https://es.wikipedia.org/w/index.php?search=',mapa:'https://www.google.com/maps/search/'};
+const destinos={img:'https://www.bing.com/images/search?q=',video:'https://www.bing.com/videos/search?q=',yt:'https://m.youtube.com/results?search_query=',wiki:'https://es.wikipedia.org/w/index.php?search=',mapa:'https://www.google.com/maps/search/'};
 let modo='web';
 [['web','Todo'],['exacto','Frase exacta'],['img','Imágenes'],['video','Videos'],['yt','YouTube'],['wiki','Wikipedia'],['mapa','Mapas']].forEach(([k,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.className=k===modo?'sel':'';
 b.onclick=()=>{modo=k;[...$('modos').children].forEach(x=>x.className=x===b?'sel':'');if($('q').value.trim())$('f').requestSubmit()};$('modos').append(b)});
@@ -267,3 +267,14 @@ document.body.classList.toggle('desenfoque',leer('desenfoque',false));
 ['Atardecer','#ffb38a','#2a1033','#e0663f'],['Cereza','#ff8fb1','#1f0a14','#a1224f'],['Carbón','#d6d9de','#0b0c0e','#2b2f36']].forEach(([n,c,a,b])=>{
 const u=`linear-gradient(160deg,${a},${b})`,t=nodo('button','op',n);t.style.cssText=`flex:1 0 30%;background:${u};border:1px solid ${c};color:#fff`;
 t.onclick=()=>{quitarVideo();poner('color',c);color(c);nativo('color-'+c.slice(1));poner('foto',u);fondo(u)};$('temas').append(t)});
+// Rueda de color: ángulo = rTono, distancia al centro = saturación
+let rTono=0,sat=0,elegido;
+function mezclar(){const v=$('luz').value/100,f=n=>{const k=(n+rTono/60)%6;return Math.round(255*v*(1-sat*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0')};
+elegido='#'+f(5)+f(3)+f(1);color(elegido)}
+const guardarColor=()=>{if(elegido){poner('color',elegido);nativo('color-'+elegido.slice(1))}};
+function girar(e){const r=$('rueda').getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,a=Math.atan2(y,x);
+rTono=(a*180/Math.PI+450)%360;sat=Math.min(1,Math.hypot(x,y)/(r.width/2));const p=$('rueda').firstChild;
+p.style.left=50+50*sat*Math.cos(a)+'%';p.style.top=50+50*sat*Math.sin(a)+'%';mezclar()}
+$('rueda').onpointerdown=e=>{$('rueda').setPointerCapture(e.pointerId);girar(e)};
+$('rueda').onpointermove=e=>{if($('rueda').hasPointerCapture(e.pointerId))girar(e)};
+$('rueda').onpointerup=guardarColor;$('luz').oninput=mezclar;$('luz').onchange=guardarColor;

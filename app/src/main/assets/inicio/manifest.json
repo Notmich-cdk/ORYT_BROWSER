@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Inicio de ORYVEN",
-  "version": "2.4",
+  "version": "2.5",
   "browser_specific_settings": { "gecko": { "id": "inicio@distrobrowser" } },
   "permissions": ["nativeMessaging", "nativeMessagingFromContent", "geckoViewAddons", "webRequest", "webRequestBlocking", "<all_urls>"],
   "web_accessible_resources": ["detras.html"],
