@@ -305,3 +305,5 @@ lista.forEach(c=>{const f=el('div','fila'),t=el('div');f.style.marginTop='10px';
 [['Dónde has usado tu cuenta','https://myaccount.google.com/connections'],['Añadir o cambiar de cuenta','https://accounts.google.com/AccountChooser']].forEach(([n,u])=>{
 const b=el('button','op',n);b.onclick=()=>location.href=u;caja.append(b)});
 const x=el('button','op','Cerrar');x.onclick=()=>fondoM.remove();caja.append(x);fondoM.append(caja);document.body.append(fondoM)}
+
+pintarCuentas([]); // el botón ⋯ aparece aunque aún no haya cuentas
