@@ -6,7 +6,7 @@ if (window === top && /^((www|myaccount)\.)?google\.com$/.test(location.hostname
     const img = cuenta && cuenta.querySelector('img[src*="googleusercontent.com"]');
     if (!img) { if (++intentos < 10) setTimeout(buscar, 1000); return; }
     const nombre = (cuenta.getAttribute('aria-label') || '').replace(/^[^:]*:\s*/, '').split(/[\n(]/)[0].trim();
-    let foto = img.src;
+    let foto = img.src.replace(/=s\d+(-c)?[^\/]*$/, '=s256-c').replace(/\/s\d+(-c)?\//, '/s256-c/');
     const correo = ((cuenta.getAttribute('aria-label') || '').match(/[^\s()<>]+@[^\s()<>]+/) || [''])[0];
     try {
       const blob = await (await fetch(foto)).blob();

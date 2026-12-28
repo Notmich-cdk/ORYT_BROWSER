@@ -46,3 +46,25 @@ body:not(.seccion) header>div:not([id]),body:not(.seccion) #clima{min-height:60p
 body:not(.seccion) #hora{font-weight:700;line-height:1.05;letter-spacing:-.5px;white-space:nowrap}
 body:not(.seccion) #fecha{font-size:12.5px;opacity:.85;margin-top:2px;text-transform:capitalize}
 body:not(.seccion) #temp{font-size:20px;font-weight:700}
+
+/* Reloj, accesos, widgets y buscador al estilo de Distro Browser (MIT) */
+body:not(.seccion) header>div:not([id]),body.claro:not(.seccion) header>div:not([id]){background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0;min-height:0}
+body:not(.seccion) #hora{font-size:36px;font-weight:600}body:not(.seccion) #fecha{font-size:14px}
+body.claro header>div #hora,body.claro header>div #fecha{color:#fff;text-shadow:0 1px 6px #000a}
+#accesos{display:grid;grid-template-columns:repeat(5,1fr);gap:16px 6px;max-height:200px;overflow:auto}
+#accesos .acc{font-size:13px;min-width:0}
+#accesos .acc i{display:flex;align-items:center;justify-content:center;margin:0 auto 8px;width:60px;height:60px;border-radius:50%;background:#303134;border:0;font-size:24px}
+#accesos .acc:active i{transform:scale(.92)}
+#accesos .acc img{width:36px;height:36px;object-fit:contain;background:#fff;border-radius:50%;padding:3px}
+body:not([data-busc=cristal]):not([data-busc=contorno]) #inicio form,body:not([data-busc=cristal]):not([data-busc=contorno]) #app>#bloque form{background:#303134;border:1px solid transparent;border-radius:32px;box-shadow:0 2px 10px #0004}
+body:not([data-busc=cristal]):not([data-busc=contorno]) #q{color:#fff}
+#q{font-size:17px;padding:17px 0}#bloque form{border-radius:32px}
+.cristal{background:linear-gradient(135deg,#ffffff2b,#ffffff0d),#0006;border:1px solid #ffffff3d;border-radius:22px;padding:14px;backdrop-filter:blur(10px);box-shadow:0 8px 28px #0004;text-align:center;color:#fff}
+#modo_r{font-size:12px;color:var(--acento)}
+#esfera{display:block;width:130px;height:130px;margin:8px auto}
+#esfera circle{fill:#ffffff12;stroke:#ffffff66;stroke-width:1.5}#esfera #eje{fill:var(--acento);stroke:none}
+#marcas{stroke:#fff;stroke-width:2}
+#esfera line{stroke:#fff;stroke-linecap:round;transform-origin:50px 50px}#esfera #ms{stroke:var(--acento);stroke-width:1.2}
+#lectura{font-size:16px;text-transform:capitalize}
+#wnotas{text-align:left}#notas{display:block;width:100%;min-height:96px;margin-top:8px;background:none;border:0;outline:0;resize:vertical;color:#fff;font-size:15px;line-height:1.5}
+body.privada #wnotas,body.escribiendo .cristal{display:none!important}

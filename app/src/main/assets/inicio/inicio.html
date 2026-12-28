@@ -257,6 +257,10 @@ body:not(.seccion) #clima{color:#fff;align-items:flex-end}#fecha{font-size:12px!
 <div id="modos"></div>
 <div id="sug" hidden></div>
 <div id="accesos"></div>
+<div id="wreloj" class="cristal"><button id="modo_r" type="button">Reloj · tocar para cambiar</button>
+<svg id="esfera" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><path id="marcas" d="M50 7v6M50 87v6M7 50h6M87 50h6"/><line id="mh" x1="50" y1="50" x2="50" y2="28"/><line id="mm" x1="50" y1="50" x2="50" y2="17"/><line id="ms" x1="50" y1="56" x2="50" y2="14"/><circle id="eje" cx="50" cy="50" r="3"/></svg>
+<div id="lectura"></div><div class="trio" id="mandos" hidden><button type="button" id="ini">Iniciar</button><button type="button" id="cero">Reiniciar</button></div></div>
+<div id="wnotas" class="cristal"><b>Notas</b><textarea id="notas" maxlength="4000" placeholder="Escribe algo..."></textarea></div>
 <span id="tendencias" hidden></span>
 <button id="foco">Modo concentración (25 min)</button>
 <button id="bosque"><span id="arboles">🌱</span><small id="avance">Tu bosque crece mientras navegas</small></button>

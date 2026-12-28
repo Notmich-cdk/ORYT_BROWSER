@@ -310,3 +310,21 @@ const b=el('button','op',n);b.onclick=()=>location.href=u;caja.append(b)});
 const x=el('button','op','Cerrar');x.onclick=()=>fondoM.remove();caja.append(x);fondoM.append(caja);document.body.append(fondoM)}
 
 pintarCuentas([]); // el botón ⋯ aparece aunque aún no haya cuentas
+
+// Widgets de reloj, cronómetro, temporizador y notas (de Distro Browser, MIT)
+(()=>{
+let modoR=0,corre=false,arranque=0,acum=0,tic=0;
+const nombres=['Reloj','Cronómetro','Temporizador 5 min'];
+const dos=n=>String(Math.floor(n)).padStart(2,'0');
+function manecilla(id,g){$(id).style.transform=`rotate(${g}deg)`}
+function girar(){clearTimeout(tic);if(document.hidden||$('wreloj').hidden)return;
+if(modoR===0){const d=new Date();manecilla('mh',(d.getHours()%12)*30+d.getMinutes()/2);manecilla('mm',d.getMinutes()*6);manecilla('ms',d.getSeconds()*6);$('lectura').textContent=d.toLocaleDateString('es-MX',{weekday:'long'});tic=setTimeout(girar,1000-d.getMilliseconds());return}
+let t=acum+(corre?Date.now()-arranque:0);if(modoR===2){t=Math.max(0,300000-t);if(!t&&corre){corre=false;acum=300000;$('ini').textContent='Iniciar';if(navigator.vibrate)navigator.vibrate(600)}}
+const s=modoR===2?Math.ceil(t/1000):Math.floor(t/1000);manecilla('mh',0);manecilla('mm',s/10);manecilla('ms',s*6);$('lectura').textContent=dos(s/60)+':'+dos(s%60);if(corre)tic=setTimeout(girar,200)}
+function alCero(){corre=false;acum=0;$('ini').textContent='Iniciar';girar()}
+$('modo_r').onclick=()=>{modoR=(modoR+1)%3;$('modo_r').textContent=nombres[modoR]+' · tocar para cambiar';$('mandos').hidden=!modoR;alCero()};
+$('ini').onclick=()=>{if(corre){acum+=Date.now()-arranque;corre=false}else{if(modoR===2&&acum>=300000)acum=0;arranque=Date.now();corre=true}$('ini').textContent=corre?'Pausar':'Iniciar';girar()};
+$('cero').onclick=alCero;
+$('notas').oninput=()=>poner('notas',$('notas').value);$('notas').value=leer('notas','');
+document.addEventListener('visibilitychange',girar);girar();
+})();
