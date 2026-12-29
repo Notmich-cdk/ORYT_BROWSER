@@ -30,11 +30,12 @@ jobs:
           [ -n "$CLAVE_BASE64" ] || exit 0
           echo "$CLAVE_BASE64" | base64 -d > "$RUNNER_TEMP/clave.p12"
           echo "CLAVE_ARCHIVO=$RUNNER_TEMP/clave.p12" >> "$GITHUB_ENV"
-- name: Ver huellas SHA
+      - name: Ver huellas SHA
         env:
           CLAVE_PASSWORD: ${{ secrets.CLAVE_PASSWORD }}
-        run: keytool -list -v -keystore "$RUNNER_TEMP/clave.p12" -alias oryven -storepass:env CLAVE_PASSWORD | grep -E 'SHA1:|SHA256:'
-- run: gradle assembleDebug
+        run: |
+          keytool -list -v -keystore "$RUNNER_TEMP/clave.p12" -alias oryven -storepass:env CLAVE_PASSWORD | grep -E 'SHA1:|SHA256:'
+      - run: gradle assembleDebug
         env:
           CLAVE_PASSWORD: ${{ secrets.CLAVE_PASSWORD }}
       - uses: actions/upload-artifact@v4
