@@ -108,11 +108,6 @@ final class Ia {
                         espera.setVisibility(android.view.View.GONE);
                         burbuja(a, mensajes, "⚠ " + explicar(t) + "\n\nDetalle: " + t.getMessage(), false);
                         rollo.post(() -> rollo.fullScroll(android.view.View.FOCUS_DOWN));
-                        if (String.valueOf(t).toLowerCase(java.util.Locale.ROOT).contains("app check"))
-                            com.google.firebase.appcheck.FirebaseAppCheck.getInstance().getAppCheckToken(true)
-                                    .addOnCompleteListener(x -> burbuja(a, mensajes, x.isSuccessful()
-                                            ? "Diagnóstico: el teléfono sí obtiene token. Espera unos minutos y reintenta."
-                                            : "Diagnóstico: " + x.getException().getMessage(), false));
                     }
                 }, a::runOnUiThread);
             } catch (RuntimeException e) {
@@ -163,6 +158,10 @@ final class Ia {
         d.setContentView(todo);
         d.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         d.show();
+        // Primer intento de verificación: aquí se ve la causa real, antes de que Firebase frene los reintentos
+        com.google.firebase.appcheck.FirebaseAppCheck.getInstance().getAppCheckToken(false).addOnCompleteListener(x -> {
+            if (!x.isSuccessful()) burbuja(a, mensajes, "Diagnóstico: " + x.getException().getMessage(), false);
+        });
     }
 
     private static void pintar(Activity a, LinearLayout mensajes, JSONArray charla, String contexto) {
