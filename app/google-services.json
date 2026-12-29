@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "283878885682",
+    "project_id": "oryt-browser",
+    "storage_bucket": "oryt-browser.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:283878885682:android:2ca5ad3fe41a95e39bef2b",
+        "android_client_info": {
+          "package_name": "com.ejemplo.minavegador.gecko"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "283878885682-hk22mbvdcfhm0lkg90a8vqjm6k4hsgvl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ejemplo.minavegador.gecko",
+            "certificate_hash": "755c38dd3bba70640261ee3581b6e80b0218c916"
+          }
+        },
+        {
+          "client_id": "283878885682-ucaaas5lldm0q7vg32p0987ekgbvgs9b.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDB52u-Knwy9bavFCFTFlWO5PZhV6yJ8gY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "283878885682-22qg6atdu3gamo7e8bsoqo2u8tnoud2h.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
