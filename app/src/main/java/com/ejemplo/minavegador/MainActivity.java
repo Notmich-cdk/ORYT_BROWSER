@@ -93,6 +93,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
         vigilarCierres();
+        Diario.anotar(this, "Actividad creada");
         if (Ia.disponible(this))
             com.google.firebase.appcheck.FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
                     com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory.getInstance());
@@ -649,6 +650,7 @@ public class MainActivity extends Activity {
         w.setActivityContextDelegate(() -> MainActivity.this);
         aplicarModo(w);
         conectar(w);
+        Diario.anotar(this, "#" + w.id + " sesión creada");
         w.sesion.setPromptDelegate(dialogos());
         w.sesion.setPermissionDelegate(new GeckoSession.PermissionDelegate() {
             @Override
@@ -761,18 +763,19 @@ public class MainActivity extends Activity {
                 programarRetrato(1200);
             }
             @Override
-            public void onCrash(GeckoSession s) { if (w == web) avisar("El motor falló en esta página; recargando"); revivir(w); }
+            public void onCrash(GeckoSession s) { Diario.anotar(MainActivity.this, "#" + w.id + " B: falló el motor"); if (w == web) avisar("El motor falló en esta página; recargando"); revivir(w); }
             @Override
-            public void onKill(GeckoSession s) { if (w == web) avisar("Android cerró la página por falta de memoria; recargando"); revivir(w); }
+            public void onKill(GeckoSession s) { Diario.anotar(MainActivity.this, "#" + w.id + " C: Android cerró su proceso"); if (w == web) avisar("Android cerró la página por falta de memoria; recargando"); revivir(w); }
         });
         w.sesion.setProgressDelegate(new GeckoSession.ProgressDelegate() {
             @Override
-            public void onPageStart(GeckoSession s, String u) { w.enCarga = true; }
+            public void onPageStart(GeckoSession s, String u) { w.enCarga = true; Diario.anotar(MainActivity.this, "#" + w.id + " empieza a cargar"); }
             @Override
             public void onSessionStateChange(GeckoSession s, GeckoSession.SessionState e) { w.estado = e.toString(); }
             @Override
             public void onPageStop(GeckoSession s, boolean bien) {
                 w.enCarga = false;
+                Diario.anotar(MainActivity.this, "#" + w.id + (bien ? " carga terminada" : " carga con error o detenida"));
                 w.cargando = false;
                 if (w == web && captura != null) captura.post(soltarCaptura);
                 if (w == web) programarRetrato(900);
@@ -849,7 +852,7 @@ public class MainActivity extends Activity {
             w.restaurar(espera[0]);
         }
         quitarCaptura();
-        suspenderViejas(w);
+        Diario.anotar(this, "#" + w.id + " activada" + (espera != null ? " (hubo que restaurarla)" : " (seguía viva)"));
         for (Pagina p : paginas) {
             p.setVisibility(p == w ? View.VISIBLE : View.GONE);
             p.sesion.setActive(p == w);
@@ -1142,31 +1145,15 @@ public class MainActivity extends Activity {
                 .withEndAction(() -> cuerpoWeb.removeView(v));
     }
 
-    private final java.util.ArrayList<Pagina> recientes = new java.util.ArrayList<>();
-
-    // Cuántas pestañas mantener cargadas según la RAM del teléfono y la que queda libre
-    private int limiteVivas() {
-        android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo();
-        ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m);
-        if (m.lowMemory) return 1;
-        double gb = m.totalMem / 1e9;
-        int n = gb < 3.5 ? 2 : gb < 6.5 ? 4 : gb < 9 ? 6 : 9;
-        return m.availMem < m.threshold * 2 ? Math.max(2, n / 2) : n;
-    }
-
-    private void suspenderViejas(Pagina actual) { suspenderViejas(actual, limiteVivas()); }
-
-    private void suspenderViejas(Pagina actual, int limite) {
-        recientes.remove(actual);
-        recientes.add(0, actual);
-        recientes.retainAll(paginas);
+    // Solo se llama con la memoria en estado crítico: cambiar de pestaña nunca cierra ninguna
+    private void liberarPestanas() {
         for (Pagina p : paginas) {
-            int puesto = recientes.indexOf(p);
-            if (p == actual || (puesto >= 0 && puesto < limite)) continue;
             String u = p.getUrl();
             boolean flotando = false;
             for (Flota f : flotas) if (f.solo == p) flotando = true;
-            if (flotando || p.sonando || p.enCarga || p.privada || pendientes.containsKey(p) || !p.sesion.isOpen() || u == null || !u.startsWith("http")) continue;
+            if (p == web || flotando || p.sonando || p.enCarga || p.privada || pendientes.containsKey(p)
+                    || !p.sesion.isOpen() || u == null || !u.startsWith("http")) continue;
+            Diario.anotar(this, "#" + p.id + " C: liberada por memoria crítica");
             pendientes.put(p, new String[] {u, p.titulo == null ? "" : p.titulo});
             p.puerto = null;
             p.releaseSession();
@@ -1174,10 +1161,28 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ---- Ciclo de vida ----
+    private boolean enPantalla;
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        enPantalla = true;
+        // Si Android cerró la página visible estando en segundo plano, se recupera ahora
+        if (web != null && pendientes.containsKey(web)) elegir(web);
+    }
+
+    @Override
+    protected void onStop() {
+        enPantalla = false;
+        super.onStop();
+    }
+
     @Override
     public void onTrimMemory(int nivel) {
         super.onTrimMemory(nivel);
-        if (web != null && (nivel == TRIM_MEMORY_RUNNING_CRITICAL || nivel >= TRIM_MEMORY_COMPLETE)) suspenderViejas(web, 1);
+        Diario.anotar(this, "C: aviso de memoria " + nivel);
+        if (web != null && (nivel == TRIM_MEMORY_RUNNING_CRITICAL || nivel >= TRIM_MEMORY_COMPLETE)) liberarPestanas();
         if (nivel < TRIM_MEMORY_RUNNING_LOW) return;
         // Con poca memoria se sueltan las imágenes grandes; las miniaturas se quedan
         for (Pagina p : paginas) p.foto = null;
@@ -1197,6 +1202,7 @@ public class MainActivity extends Activity {
         privadas.remove(w);
         for (Flota f : new ArrayList<Flota>(flotas)) if (f.solo == w) quitarFlota(f);
         contenedor.removeView(w);
+        Diario.anotar(this, "#" + w.id + " cerrada por el usuario o la página");
         w.destruir();
         if (paginas.isEmpty()) nueva(INICIO);
         else if (w == web) elegir(paginas.get(Math.max(0, i - 1)));
@@ -1394,7 +1400,8 @@ public class MainActivity extends Activity {
             float dx = e.getRawX() - gestoX, dy = e.getRawY() - gestoY;
             web.puedeRefrescar = false;
             if (dy > dp(150) && dy > 2 * Math.abs(dx)) {
-                web.sesion.reload();
+                Diario.anotar(this, "#" + web.id + " gesto de deslizar para actualizar");
+                web.reload();
                 avisar("Actualizando…");
             }
         }
@@ -2287,6 +2294,7 @@ public class MainActivity extends Activity {
         abrirMas.setOnClickListener(v -> mas.setVisibility(mas.getVisibility() == View.GONE ? View.VISIBLE : View.GONE));
         lista.addView(mas);
         fila(mas, menu, "config", "Personalización", () -> seccion("config"));
+        fila(mas, menu, "buscar", "Diagnóstico", () -> Diario.mostrar(this));
         fila(mas, menu, "acceso", "Añadir acceso directo", new Runnable() { public void run() { accesoDirecto(); } });
         fila(mas, menu, "buscar", "Traducir página", new Runnable() { public void run() { traducir(); } });
         fila(mas, menu, "buscar", "Resumir página", new Runnable() { public void run() {
@@ -2974,6 +2982,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         for (Flota f : flotas) f.vista.destruir();
+        Diario.anotar(this, "Actividad destruida" + (isChangingConfigurations() ? " por cambio de configuración" : ""));
         for (Pagina w : paginas) w.destruir();
         super.onDestroy();
     }
@@ -3000,6 +3009,8 @@ public class MainActivity extends Activity {
         boolean atras, adelante, cargando, enCarga;
         Bitmap mini, foto;
         WebExtension.Port puerto;
+        private static int cuantas;
+        final int id = ++cuantas;
         String estado;   // historial, desplazamiento y formularios que entrega GeckoView
         boolean sonando; // no se suspende mientras reproduce
 
@@ -3007,7 +3018,12 @@ public class MainActivity extends Activity {
         void restaurar(String u) {
             GeckoSession.SessionState e = estado != null && u.startsWith("http")
                     ? GeckoSession.SessionState.fromString(estado) : null;
-            if (e == null) { loadUrl(u); return; }
+            if (e == null) {
+                if (u.startsWith("http")) Diario.anotar(getContext(), "#" + id + " E: sin estado guardado, carga desde cero");
+                loadUrl(u);
+                return;
+            }
+            Diario.anotar(getContext(), "#" + id + " restaurando estado");
             url = u;
             sesion.restoreState(e);
         }
@@ -3026,9 +3042,13 @@ public class MainActivity extends Activity {
         String getTitle() { return titulo; }
         void loadUrl(String u) {
             url = u;
+            Diario.anotar(getContext(), "#" + id + " A: ORYT pide navegar");
             sesion.loadUri(u);
         }
-        void reload() { sesion.reload(); }
+        void reload() {
+            Diario.anotar(getContext(), "#" + id + " A: ORYT pide recargar");
+            sesion.reload();
+        }
         void goBack() { sesion.goBack(); }
         void goForward() { sesion.goForward(); }
         void destruir() {
@@ -3221,12 +3241,12 @@ public class MainActivity extends Activity {
         if (!paginas.contains(w)) return;
         String u = w.url == null ? INICIO : w.url;
         w.puerto = null;
-        if (w != web) {
-            // Se recarga cuando vuelvas a ella
+        // La vista debe soltar la sesión cerrada o se queda en gris al volver
+        w.releaseSession();
+        if (w != web || !enPantalla) {
             pendientes.put(w, new String[] {u, w.titulo == null ? "" : w.titulo});
             return;
         }
-        w.releaseSession();
         w.sesion.open(motorWeb);
         w.setSession(w.sesion);
         w.restaurar(u);

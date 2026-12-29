@@ -14,3 +14,12 @@
 
 ## Pruebas
 Ninguna de las 15 pruebas en dispositivo se ha ejecutado. Solo revisión de sintaxis con javac, sin SDK de Android.
+
+# Versión 36
+Causas halladas leyendo el código (no reproducidas en un dispositivo):
+- Las versiones 33-35 cerraban pestañas vivas al cambiar de pestaña. Retirado.
+- Una pestaña de fondo cuyo proceso moría seguía unida a la sesión cerrada (posible pantalla gris).
+- La pestaña visible se recargaba estando la app en segundo plano.
+- Cambiar densidad, tamaño de letra o idioma recreaba la actividad y destruía las sesiones.
+Sin resolver: "Resumir página" y "ORYT AI: esta página" todavía recargan para leer el texto.
+Pruebas de estrés: ninguna ejecutada.
