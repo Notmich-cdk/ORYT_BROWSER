@@ -734,9 +734,9 @@ public class MainActivity extends Activity {
                 programarRetrato(1200);
             }
             @Override
-            public void onCrash(GeckoSession s) { revivir(w); }
+            public void onCrash(GeckoSession s) { if (w == web) avisar("El motor falló en esta página; recargando"); revivir(w); }
             @Override
-            public void onKill(GeckoSession s) { revivir(w); }
+            public void onKill(GeckoSession s) { if (w == web) avisar("Android cerró la página por falta de memoria; recargando"); revivir(w); }
         });
         w.sesion.setProgressDelegate(new GeckoSession.ProgressDelegate() {
             @Override
@@ -823,6 +823,7 @@ public class MainActivity extends Activity {
         for (Pagina p : paginas) {
             p.setVisibility(p == w ? View.VISIBLE : View.GONE);
             p.sesion.setActive(p == w);
+            p.sesion.setPriorityHint(p == w ? GeckoSession.PRIORITY_HIGH : GeckoSession.PRIORITY_DEFAULT);
             if (p.sesion.isOpen()) motorWeb.getWebExtensionController().setTabActive(p.sesion, p == w);
         }
         String u = w.getUrl();

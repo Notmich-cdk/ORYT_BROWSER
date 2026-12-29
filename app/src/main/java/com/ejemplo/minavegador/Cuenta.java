@@ -167,17 +167,33 @@ final class Cuenta {
         return t.toArray(new String[0]);
     }
     private static void menu(Activity a, String titulo, String[] opciones, Consumer<Integer> elegir) {
-        new AlertDialog.Builder(a).setTitle(titulo).setItems(opciones, (d, i) -> elegir.accept(i)).show();
+        Dialog d = new Dialog(a);
+        LinearLayout l = Estilo.hoja(a, d, titulo);
+        for (int i = 0; i < opciones.length; i++) {
+            final int n = i;
+            boolean peligro = opciones[i].startsWith("Eliminar");
+            TextView t = Estilo.boton(a, opciones[i], Estilo.CAMPO, peligro ? 0xFFFF7B8A : 0xFFFFFFFF);
+            t.setGravity(android.view.Gravity.START);
+            t.setOnClickListener(v -> { d.dismiss(); elegir.accept(n); });
+            l.addView(t, Estilo.margen(a, -1, -2, 0, 3));
+        }
+        d.show();
     }
     private static void pedir(Activity a, String que, boolean secreta, Consumer<String> listo) {
-        EditText c = new EditText(a);
-        c.setInputType(secreta ? 0x81 : 0x21); // contraseña / correo
-        if (que.equals("Tu nombre")) c.setInputType(0x2001);
-        new AlertDialog.Builder(a).setTitle(que).setView(c).setNegativeButton("Cancelar", null)
-                .setPositiveButton("Aceptar", (d, n) -> {
-                    String v = secreta ? c.getText().toString() : c.getText().toString().trim();
-                    if (!v.isEmpty()) listo.accept(v);
-                }).show();
+        Dialog d = new Dialog(a);
+        LinearLayout l = Estilo.hoja(a, d, que);
+        EditText c = Estilo.campo(a, que);
+        c.setInputType(secreta ? 0x81 : que.equals("Tu nombre") ? 0x2001 : 0x21);
+        l.addView(c, Estilo.margen(a, -1, -2, 0, 3));
+        TextView ok = Estilo.boton(a, "Continuar", Estilo.VIOLETA, 0xFFFFFFFF);
+        ok.setOnClickListener(v -> {
+            String x = secreta ? c.getText().toString() : c.getText().toString().trim();
+            if (x.isEmpty()) return;
+            d.dismiss();
+            listo.accept(x);
+        });
+        l.addView(ok, Estilo.margen(a, -1, -2, 0, 3));
+        d.show();
     }
     private static void hecho(Activity a, Task<?> t, String bien) {
         t.addOnCompleteListener(x -> { if (x.isSuccessful()) Ia.aviso(a, bien); else error(a, x.getException()); });

@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.widget.*;
+import android.widget.TextView;
 import com.google.common.util.concurrent.*;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.ai.FirebaseAI;
@@ -37,23 +38,35 @@ final class Ia {
         final JSONArray[] charla = {new JSONArray()};
         final long[] id = {System.currentTimeMillis()};
         LinearLayout todo = columna(a);
-        todo.setBackgroundColor(Color.rgb(14, 14, 18));
+        todo.setBackgroundColor(Estilo.FONDO);
         todo.setFitsSystemWindows(true);
-        todo.addView(texto(a, "ORYT AI" + (privada ? " · incógnito (no se guarda)" : ""), 20, Color.rgb(195, 183, 250)));
-        TextView salida = texto(a, contexto == null ? "Escribe tu pregunta." : "Tengo el texto. Elige una acción o pregunta algo.", 15, Color.WHITE);
-        salida.setTextIsSelectable(true);
-        ScrollView rollo = new ScrollView(a);
-        rollo.addView(salida);
+
+        LinearLayout barra = new LinearLayout(a);
+        barra.setGravity(Gravity.CENTER_VERTICAL);
+        barra.addView(Estilo.texto(a, "✦ ORYT AI" + (privada ? " · incógnito" : ""), 19, Estilo.LAVANDA),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView historial = Estilo.boton(a, "Historial", Estilo.PANEL, Estilo.LAVANDA);
+        TextView cerrar = Estilo.boton(a, "✕", Estilo.PANEL, Color.WHITE);
+        barra.addView(historial);
+        barra.addView(cerrar, Estilo.margen(a, -2, -2, 0, 4));
+        todo.addView(barra);
+
+        final LinearLayout mensajes = columna(a);
+        final ScrollView rollo = new ScrollView(a);
+        rollo.addView(mensajes);
         todo.addView(rollo, new LinearLayout.LayoutParams(-1, 0, 1f));
+        pintar(a, mensajes, charla[0], contexto);
         ProgressBar espera = new ProgressBar(a);
         espera.setVisibility(android.view.View.GONE);
         todo.addView(espera);
-        EditText campo = new EditText(a);
-        campo.setHint("Pregunta a ORYT AI");
-        campo.setTextColor(Color.WHITE);
-        campo.setHintTextColor(Color.GRAY);
+
+        LinearLayout fila = new LinearLayout(a);
+        fila.setGravity(Gravity.CENTER_VERTICAL);
+        EditText campo = Estilo.campo(a, "Pregunta a ORYT AI");
         campo.setMaxLines(5);
-        Button enviar = boton(a, "Enviar");
+        TextView enviar = Estilo.boton(a, "➤", Estilo.VIOLETA, Color.WHITE);
+        fila.addView(campo, new LinearLayout.LayoutParams(0, -2, 1f));
+        fila.addView(enviar, Estilo.margen(a, -2, -2, 0, 6));
 
         final java.util.function.Consumer<String> preguntar = pregunta -> {
             if (pregunta.trim().isEmpty() || !enviar.isEnabled()) return;
@@ -85,7 +98,7 @@ final class Ia {
                         espera.setVisibility(android.view.View.GONE);
                         String respuesta = r.getText() == null ? "Sin respuesta. Prueba con otra pregunta." : r.getText();
                         charla[0].put(new JSONArray().put(pregunta).put(respuesta));
-                        salida.setText(transcripcion(charla[0]));
+                        pintar(a, mensajes, charla[0], contexto);
                         campo.setText("");
                         rollo.post(() -> rollo.fullScroll(android.view.View.FOCUS_DOWN));
                         if (!privada) guardar(p, id[0], charla[0]);
@@ -93,7 +106,8 @@ final class Ia {
                     public void onFailure(Throwable t) {
                         enviar.setEnabled(true);
                         espera.setVisibility(android.view.View.GONE);
-                        aviso(a, explicar(t));
+                        burbuja(a, mensajes, "⚠ " + explicar(t) + "\n\nDetalle: " + t.getMessage(), false);
+                        rollo.post(() -> rollo.fullScroll(android.view.View.FOCUS_DOWN));
                     }
                 }, a::runOnUiThread);
             } catch (RuntimeException e) {
@@ -109,32 +123,63 @@ final class Ia {
             String[][] acciones = {{"Resumir", "Resume el material en puntos clave."}, {"Explicar", "Explica el material con palabras sencillas."},
                     {"Traducir", "Traduce el material al español."}, {"Analizar", "Analiza el material: tesis, argumentos, datos y puntos débiles."}};
             for (String[] x : acciones) {
-                Button b = boton(a, x[0]);
+                TextView b = Estilo.boton(a, x[0], Estilo.PANEL, Estilo.LAVANDA);
                 b.setOnClickListener(v -> preguntar.accept(x[1]));
-                rapidas.addView(b, new LinearLayout.LayoutParams(0, -2, 1f));
+                rapidas.addView(b, Estilo.margen(a, -2, -2, 0, 3));
             }
-            todo.addView(rapidas);
+            HorizontalScrollView lado = new HorizontalScrollView(a);
+            lado.addView(rapidas);
+            todo.addView(lado);
         }
-        todo.addView(campo);
-        LinearLayout abajo = new LinearLayout(a);
-        Button historial = boton(a, "Historial"), cerrar = boton(a, "Cerrar");
+        todo.addView(fila);
         historial.setOnClickListener(v -> {
             JSONArray h = lista(p);
             if (h.length() == 0) { aviso(a, "No hay conversaciones guardadas."); return; }
-            String[] nombres = new String[h.length()];
-            for (int i = 0; i < nombres.length; i++) nombres[i] = h.optJSONObject(i).optJSONArray("m").optJSONArray(0).optString(0);
-            new AlertDialog.Builder(a).setTitle("Conversaciones").setItems(nombres, (x, i) -> {
+            Dialog panel = new Dialog(a);
+            LinearLayout filas = Estilo.hoja(a, panel, "Conversaciones");
+            for (int i = 0; i < h.length(); i++) {
                 JSONObject c = h.optJSONObject(i);
-                id[0] = c.optLong("id");
-                charla[0] = c.optJSONArray("m");
-                salida.setText(transcripcion(charla[0]));
-            }).setNeutralButton("Borrar todas", (x, i) -> p.edit().remove("historial").apply()).show();
+                TextView t = Estilo.boton(a, c.optJSONArray("m").optJSONArray(0).optString(0), Estilo.CAMPO, Color.WHITE);
+                t.setMaxLines(1);
+                t.setOnClickListener(x -> {
+                    id[0] = c.optLong("id");
+                    charla[0] = c.optJSONArray("m");
+                    pintar(a, mensajes, charla[0], contexto);
+                    panel.dismiss();
+                });
+                filas.addView(t, Estilo.margen(a, -1, -2, 0, 3));
+            }
+            TextView borrar = Estilo.boton(a, "Borrar todas", Estilo.PANEL, Estilo.GRIS);
+            borrar.setOnClickListener(x -> { p.edit().remove("historial").apply(); panel.dismiss(); });
+            filas.addView(borrar);
+            panel.show();
         });
         cerrar.setOnClickListener(v -> d.dismiss());
-        for (Button b : new Button[] {historial, cerrar, enviar}) abajo.addView(b, new LinearLayout.LayoutParams(0, -2, 1f));
-        todo.addView(abajo);
         d.setContentView(todo);
+        d.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         d.show();
+    }
+
+    private static void pintar(Activity a, LinearLayout mensajes, JSONArray charla, String contexto) {
+        mensajes.removeAllViews();
+        if (charla.length() == 0) burbuja(a, mensajes, contexto == null ? "Hola, ¿en qué te ayudo?"
+                : "Tengo el texto. Elige una acción o pregunta algo.", false);
+        for (int i = 0; i < charla.length(); i++) {
+            JSONArray m = charla.optJSONArray(i);
+            burbuja(a, mensajes, m.optString(0), true);
+            burbuja(a, mensajes, m.optString(1), false);
+        }
+    }
+
+    private static void burbuja(Activity a, LinearLayout mensajes, String s, boolean mia) {
+        TextView t = Estilo.texto(a, s, 15, Color.WHITE);
+        t.setTextIsSelectable(true);
+        t.setPadding(Estilo.dp(a, 14), Estilo.dp(a, 10), Estilo.dp(a, 14), Estilo.dp(a, 10));
+        t.setBackground(Estilo.forma(a, mia ? Estilo.VIOLETA : Estilo.PANEL, 18));
+        LinearLayout.LayoutParams l = Estilo.margen(a, -2, -2, 0, 4);
+        l.gravity = mia ? Gravity.END : Gravity.START;
+        if (mia) l.leftMargin = Estilo.dp(a, 48); else l.rightMargin = Estilo.dp(a, 24);
+        mensajes.addView(t, l);
     }
 
     private static String explicar(Throwable t) {
@@ -144,15 +189,6 @@ final class Ia {
         if (m.contains("app check") || m.contains("appcheck") || m.contains("403")) return "Google no verificó la app (App Check). Revisa la configuración.";
         if (m.contains("unable to resolve") || m.contains("timeout") || m.contains("connect")) return "Sin conexión. Inténtalo de nuevo.";
         return "ORYT AI no pudo responder: " + t.getMessage();
-    }
-
-    private static String transcripcion(JSONArray charla) {
-        StringBuilder s = new StringBuilder();
-        for (int i = 0; i < charla.length(); i++) {
-            JSONArray m = charla.optJSONArray(i);
-            s.append("Tú: ").append(m.optString(0)).append("\n\n").append(m.optString(1)).append("\n\n");
-        }
-        return s.toString();
     }
 
     private static JSONArray lista(SharedPreferences p) {
@@ -174,23 +210,5 @@ final class Ia {
         l.setOrientation(LinearLayout.VERTICAL);
         l.setPadding(24, 24, 24, 24);
         return l;
-    }
-    private static TextView texto(Activity a, String s, int talla, int color) {
-        TextView t = new TextView(a);
-        t.setText(s);
-        t.setTextSize(talla);
-        t.setTextColor(color);
-        t.setPadding(8, 8, 8, 16);
-        return t;
-    }
-    private static Button boton(Activity a, String s) {
-        Button b = new Button(a);
-        b.setText(s);
-        b.setAllCaps(false);
-        b.setTextSize(13);
-        b.setTextColor(Color.rgb(195, 183, 250));
-        b.setBackgroundColor(Color.TRANSPARENT);
-        b.setGravity(Gravity.CENTER);
-        return b;
     }
 }
