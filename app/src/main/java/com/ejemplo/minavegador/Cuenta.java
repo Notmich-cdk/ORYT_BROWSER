@@ -22,7 +22,7 @@ final class Cuenta {
         if (!Ia.disponible(a)) { Ia.aviso(a, "Las cuentas todavía no están configuradas en esta compilación."); return; }
         FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
         if (u == null) {
-            menu(a, "Cuenta ORYT", new String[] {"Iniciar sesión", "Crear cuenta", "Continuar con Google", "Recuperar contraseña"}, i -> {
+            menu(a, "Cuenta ORYT", new String[] {"Entrar con cuenta ORYT", "Crear cuenta ORYT", "Continuar con Google", "Recuperar contraseña"}, i -> {
                 if (i == 2) google(a, c -> hecho(a, FirebaseAuth.getInstance().signInWithCredential(c), "Sesión iniciada"));
                 else formulario(a, i);
             });

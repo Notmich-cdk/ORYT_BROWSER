@@ -108,6 +108,11 @@ final class Ia {
                         espera.setVisibility(android.view.View.GONE);
                         burbuja(a, mensajes, "⚠ " + explicar(t) + "\n\nDetalle: " + t.getMessage(), false);
                         rollo.post(() -> rollo.fullScroll(android.view.View.FOCUS_DOWN));
+                        if (String.valueOf(t).toLowerCase(java.util.Locale.ROOT).contains("app check"))
+                            com.google.firebase.appcheck.FirebaseAppCheck.getInstance().getAppCheckToken(true)
+                                    .addOnCompleteListener(x -> burbuja(a, mensajes, x.isSuccessful()
+                                            ? "Diagnóstico: el teléfono sí obtiene token. Espera unos minutos y reintenta."
+                                            : "Diagnóstico: " + x.getException().getMessage(), false));
                     }
                 }, a::runOnUiThread);
             } catch (RuntimeException e) {

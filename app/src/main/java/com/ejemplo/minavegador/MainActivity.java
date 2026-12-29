@@ -820,6 +820,7 @@ public class MainActivity extends Activity {
             w.loadUrl(espera[0]);
         }
         quitarCaptura();
+        suspenderViejas(w);
         for (Pagina p : paginas) {
             p.setVisibility(p == w ? View.VISIBLE : View.GONE);
             p.sesion.setActive(p == w);
@@ -1110,6 +1111,27 @@ public class MainActivity extends Activity {
                 .hideSoftInputFromWindow(v.getWindowToken(), 0);
         v.animate().alpha(0f).scaleX(1.08f).scaleY(1.08f).setDuration(170)
                 .withEndAction(() -> cuerpoWeb.removeView(v));
+    }
+
+    private final java.util.ArrayList<Pagina> recientes = new java.util.ArrayList<>();
+
+    // Solo las 3 pestañas usadas más recientemente siguen cargadas
+    private void suspenderViejas(Pagina actual) {
+        recientes.remove(actual);
+        recientes.add(0, actual);
+        recientes.retainAll(paginas);
+        for (Pagina p : paginas) {
+            int puesto = recientes.indexOf(p);
+            if (puesto >= 0 && puesto < 3) continue;
+            String u = p.getUrl();
+            boolean flotando = false;
+            for (Flota f : flotas) if (f.solo == p) flotando = true;
+            if (flotando || p.privada || pendientes.containsKey(p) || !p.sesion.isOpen() || u == null || !u.startsWith("http")) continue;
+            pendientes.put(p, new String[] {u, p.titulo == null ? "" : p.titulo});
+            p.puerto = null;
+            p.releaseSession();
+            p.sesion.close();
+        }
     }
 
     @Override
@@ -2185,14 +2207,30 @@ public class MainActivity extends Activity {
         fila(lista, menu, "historial", "Historial", new Runnable() { public void run() { seccion("historial"); } });
         fila(lista, menu, "descargas", "Descargas", new Runnable() { public void run() { seccion("descargas"); } });
         linea(lista);
-        fila(lista, menu, "acceso", "Añadir acceso directo", new Runnable() { public void run() { accesoDirecto(); } });
-        fila(lista, menu, "buscar", "Traducir página", new Runnable() { public void run() { traducir(); } });
-        fila(lista, menu, "buscar", "Resumir página", new Runnable() { public void run() {
+        fila(lista, menu, "buscar", "Encontrar en la página", new Runnable() { public void run() { opcion(12); } });
+        LinearLayout pc = fila(lista, menu, "pc", "Modo de escritorio", new Runnable() { public void run() { cambiarModo(); } });
+        Switch s = new Switch(this);
+        s.setChecked(modoPc);
+        s.setClickable(false);
+        s.setFocusable(false);
+        pc.addView(s);
+        fila(lista, menu, "buscar", "ORYT AI", () -> Ia.abrir(this, null, privadas.contains(web)));
+        linea(lista);
+        final LinearLayout mas = new LinearLayout(this);
+        mas.setOrientation(LinearLayout.VERTICAL);
+        mas.setVisibility(View.GONE);
+        LinearLayout abrirMas = fila(lista, menu, "config", "Ajustes y más  ▾", () -> { });
+        abrirMas.setOnClickListener(v -> mas.setVisibility(mas.getVisibility() == View.GONE ? View.VISIBLE : View.GONE));
+        lista.addView(mas);
+        fila(mas, menu, "config", "Personalización", () -> seccion("config"));
+        fila(mas, menu, "acceso", "Añadir acceso directo", new Runnable() { public void run() { accesoDirecto(); } });
+        fila(mas, menu, "buscar", "Traducir página", new Runnable() { public void run() { traducir(); } });
+        fila(mas, menu, "buscar", "Resumir página", new Runnable() { public void run() {
             String u = web.getUrl();
             if (u == null || !u.startsWith("http")) avisar("Abre primero una página");
             else { resumirUrl = u; web.reload(); }
         } });
-        fila(lista, menu, "buscar", "¿Cómo se usa?", new Runnable() { public void run() {
+        fila(mas, menu, "buscar", "¿Cómo se usa?", new Runnable() { public void run() {
             new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Cómo usar ORYT")
                     .setMessage("• Buscar: toca la barra de arriba, escribe y pulsa Enter.\n\n"
                             + "• Regresar: toca la flecha ←.\n\n"
@@ -2203,34 +2241,26 @@ public class MainActivity extends Activity {
                             + "• Traducir o resumir: abre una página y toca ⋮.")
                     .setPositiveButton("Entendido", null).show();
         } });
-        fila(lista, menu, "buscar", "Encontrar en la página", new Runnable() { public void run() { opcion(12); } });
-        LinearLayout pc = fila(lista, menu, "pc", "Modo de escritorio", new Runnable() { public void run() { cambiarModo(); } });
-        Switch s = new Switch(this);
-        s.setChecked(modoPc);
-        s.setClickable(false);
-        s.setFocusable(false);
-        pc.addView(s);
-        fila(lista, menu, "imprimir", "Imprimir", new Runnable() { public void run() { imprimir(); } });
-        linea(lista);
-        fila(lista, menu, "luna", "Tema: " + new String[] {"del teléfono", "claro", "oscuro"}[getPreferences(MODE_PRIVATE).getInt("tema", 0)], new Runnable() { public void run() {
+        fila(mas, menu, "imprimir", "Imprimir", new Runnable() { public void run() { imprimir(); } });
+        linea(mas);
+        fila(mas, menu, "luna", "Tema: " + new String[] {"del teléfono", "claro", "oscuro"}[getPreferences(MODE_PRIVATE).getInt("tema", 0)], new Runnable() { public void run() {
             android.content.SharedPreferences p = getPreferences(MODE_PRIVATE);
             p.edit().putInt("tema", (p.getInt("tema", 0) + 1) % 3).apply();
             recargarTema();
         } });
-        fila(lista, menu, "widget", "Añadir widget flotante", new Runnable() { public void run() { anadirFlotante(); } });
-        fila(lista, menu, "extension", "Extensiones de Firefox", new Runnable() { public void run() { extensionesFirefox(); } });
-        fila(lista, menu, "extension", "Mis scripts", new Runnable() { public void run() { misExtensiones(); } });
-        fila(lista, menu, "buscar", "Buscador: " + MOTORES[motor], new Runnable() { public void run() { elegirMotor(); } });
-        fila(lista, menu, "buscar", "ORYT AI: chat", () -> Ia.abrir(this, null, privadas.contains(web)));
-        fila(lista, menu, "buscar", "ORYT AI: esta página", () -> {
+        fila(mas, menu, "widget", "Añadir widget flotante", new Runnable() { public void run() { anadirFlotante(); } });
+        fila(mas, menu, "extension", "Extensiones de Firefox", new Runnable() { public void run() { extensionesFirefox(); } });
+        fila(mas, menu, "extension", "Mis scripts", new Runnable() { public void run() { misExtensiones(); } });
+        fila(mas, menu, "buscar", "Buscador: " + MOTORES[motor], new Runnable() { public void run() { elegirMotor(); } });
+        fila(mas, menu, "buscar", "ORYT AI: esta página", () -> {
             String u = web.getUrl();
             if (u == null || !u.startsWith("http")) avisar("Abre primero una página");
             else if (!Ia.disponible(this)) Ia.abrir(this, null, false);
             else { iaUrl = u; resumirUrl = u; web.reload(); }
         });
-        fila(lista, menu, "config", "Cuenta ORYT", () -> Cuenta.abrir(this));
-        fila(lista, menu, "predet", "Usar como predeterminado", new Runnable() { public void run() { predeterminado(); } });
-        fila(lista, menu, "config", "Ajustes", new Runnable() { public void run() { seccion("ajustes"); } });
+        fila(mas, menu, "config", "Cuenta ORYT", () -> Cuenta.abrir(this));
+        fila(mas, menu, "predet", "Usar como predeterminado", new Runnable() { public void run() { predeterminado(); } });
+        fila(mas, menu, "config", "Ajustes", new Runnable() { public void run() { seccion("ajustes"); } });
 
         int[] lugar = new int[2];
         ancla.getLocationInWindow(lugar);
