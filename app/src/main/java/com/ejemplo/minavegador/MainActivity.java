@@ -93,6 +93,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
         vigilarCierres();
+        if (Ia.disponible(this))
+            com.google.firebase.appcheck.FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
+                    com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory.getInstance());
         bytesAlAbrir = bytes();
         acento = getPreferences(MODE_PRIVATE).getInt("acento", Color.rgb(195, 183, 250));
         sinAnuncios = getPreferences(MODE_PRIVATE).getBoolean("x_anuncios", true);
@@ -770,7 +773,7 @@ public class MainActivity extends Activity {
             nombres.add("Abrir en pestaña nueva");
             acciones.add(() -> nueva(enlace, w.privada));
             nombres.add("Abrir en segundo plano");
-            acciones.add(() -> enSegundoPlano(enlace, w.privada));
+            acciones.add(() -> { enSegundoPlano(enlace, w.privada); avisar("Abierto en segundo plano"); });
             if (!w.privada) {
                 nombres.add("Abrir en incógnito");
                 acciones.add(() -> nueva(enlace, true));
@@ -799,7 +802,6 @@ public class MainActivity extends Activity {
         w.setVisibility(View.GONE);
         pendientes.put(w, new String[] {url, Uri.parse(url).getHost()});
         pintarPestanas();
-        avisar("Abierto en segundo plano");
     }
 
     private void elegir(Pagina w) {
@@ -1668,6 +1670,7 @@ public class MainActivity extends Activity {
     }
 
     private String resumirUrl; // página de la que se pidió resumen
+    private String iaUrl; // página cuyo texto irá a ORYT AI
 
     private JSONObject paraPagina(Pagina v, String u) throws JSONException {
         JSONArray codigos = new JSONArray();
@@ -1683,7 +1686,9 @@ public class MainActivity extends Activity {
         }
         boolean resumir = u != null && u.equals(resumirUrl);
         if (resumir) resumirUrl = null;
-        return new JSONObject().put("resumir", resumir).put("oscuro", getPreferences(MODE_PRIVATE).getBoolean("x_oscuro", false))
+        boolean ia = resumir && u.equals(iaUrl);
+        if (resumir) iaUrl = null;
+        return new JSONObject().put("ia", ia).put("resumir", resumir).put("oscuro", getPreferences(MODE_PRIVATE).getBoolean("x_oscuro", false))
                 .put("codigos", codigos);
     }
 
@@ -2215,6 +2220,14 @@ public class MainActivity extends Activity {
         fila(lista, menu, "extension", "Extensiones de Firefox", new Runnable() { public void run() { extensionesFirefox(); } });
         fila(lista, menu, "extension", "Mis scripts", new Runnable() { public void run() { misExtensiones(); } });
         fila(lista, menu, "buscar", "Buscador: " + MOTORES[motor], new Runnable() { public void run() { elegirMotor(); } });
+        fila(lista, menu, "buscar", "ORYT AI: chat", () -> Ia.abrir(this, null, privadas.contains(web)));
+        fila(lista, menu, "buscar", "ORYT AI: esta página", () -> {
+            String u = web.getUrl();
+            if (u == null || !u.startsWith("http")) avisar("Abre primero una página");
+            else if (!Ia.disponible(this)) Ia.abrir(this, null, false);
+            else { iaUrl = u; resumirUrl = u; web.reload(); }
+        });
+        fila(lista, menu, "config", "Cuenta ORYT", () -> Cuenta.abrir(this));
         fila(lista, menu, "predet", "Usar como predeterminado", new Runnable() { public void run() { predeterminado(); } });
         fila(lista, menu, "config", "Ajustes", new Runnable() { public void run() { seccion("ajustes"); } });
 
@@ -2529,6 +2542,12 @@ public class MainActivity extends Activity {
     }
 
     private void abrirEnlace(Intent intento) {
+        // "ORYT AI" en el menú de texto seleccionado
+        if (intento != null && Intent.ACTION_PROCESS_TEXT.equals(intento.getAction())) {
+            CharSequence t = intento.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
+            if (t != null) Ia.abrir(this, t.toString(), web != null && privadas.contains(web));
+            return;
+        }
         if (intento == null || !Intent.ACTION_VIEW.equals(intento.getAction())) return;
         // Si Android vuelve a crear la app desde Recientes, no repetir el enlace
         if ((intento.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
@@ -2548,6 +2567,11 @@ public class MainActivity extends Activity {
             super.onPause();
             return;
         }
+        guardarPestanas();
+        super.onPause();
+    }
+
+    void guardarPestanas() {
         JSONArray urls = new JSONArray();
         int actual = 0;
         if (web != null) miniatura(web);
@@ -2561,7 +2585,29 @@ public class MainActivity extends Activity {
             urls.put(new JSONArray().put(INICIO.equals(u) ? "" : u).put(titulo == null ? "" : titulo));
         }
         getPreferences(MODE_PRIVATE).edit().putString("pestanas", urls.toString()).putInt("actual", actual).apply();
-        super.onPause();
+    }
+
+    void recargarAjustes() {
+        android.content.SharedPreferences p = getPreferences(MODE_PRIVATE);
+        motor = Math.max(0, Math.min(MOTORES.length - 1, p.getInt("motor2", 0)));
+        acento = p.getInt("acento", acento);
+        sinAnuncios = p.getBoolean("x_anuncios", true);
+        aplicarMotor();
+        configurarFondo();
+        recargarTema();
+        pintarPestanas();
+    }
+
+    // Abre en segundo plano las pestañas de otro dispositivo que no estén ya abiertas
+    void abrirRemotas(String texto) {
+        JSONArray l = arreglo(texto == null ? "[]" : texto);
+        java.util.HashSet<String> abiertas = new java.util.HashSet<>();
+        for (Pagina w : paginas) abiertas.add(pendientes.containsKey(w) ? pendientes.get(w)[0] : w.getUrl());
+        for (int i = 0, n = 0; i < l.length() && n < 30; i++) {
+            JSONArray una = l.optJSONArray(i);
+            String u = una == null ? "" : una.optString(0);
+            if (u.startsWith("http") && abiertas.add(u)) { enSegundoPlano(u, false); n++; }
+        }
     }
 
     private void marcar() {
@@ -3001,6 +3047,10 @@ public class MainActivity extends Activity {
             public GeckoResult<Object> onMessage(String app, Object mensaje, WebExtension.MessageSender remitente) {
                 if (mensaje instanceof JSONObject && ((JSONObject) mensaje).has("perfil")) {
                     guardarPerfil(w, (JSONObject) mensaje, remitente.url);
+                    return null;
+                }
+                if (mensaje instanceof JSONObject && ((JSONObject) mensaje).has("texto")) {
+                    if (w == web) Ia.abrir(MainActivity.this, ((JSONObject) mensaje).optString("texto"), w.privada);
                     return null;
                 }
                 try {

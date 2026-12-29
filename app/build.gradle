@@ -1,4 +1,6 @@
 plugins { id 'com.android.application' }
+// Sin google-services.json la app compila igual, con IA y cuentas desactivadas
+if (file('google-services.json').exists()) apply plugin: 'com.google.gms.google-services'
 
 android {
     namespace 'com.ejemplo.minavegador'
@@ -15,7 +17,7 @@ android {
         applicationId 'com.ejemplo.minavegador.gecko' // convive con la versión WebView
         minSdk 26
         targetSdk 34
-        versionCode 30
+        versionCode 31
         versionName '1.0-beta'
         ndk { abiFilters 'arm64-v8a' }
     }
@@ -29,5 +31,14 @@ android {
 }
 
 dependencies {
+    implementation platform('com.google.firebase:firebase-bom:35.3.0')
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-firestore'
+    implementation 'com.google.firebase:firebase-ai'
+    implementation 'com.google.firebase:firebase-appcheck-playintegrity'
+    implementation 'com.google.guava:guava:33.4.8-android'
+    implementation 'androidx.credentials:credentials:1.5.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
     implementation 'org.mozilla.geckoview:geckoview-arm64-v8a:162.0.20261218144139'
 }

@@ -19,7 +19,11 @@ if (window === top && /^((www|myaccount)\.)?google\.com$/.test(location.hostname
 // Modo oscuro y tus extensiones
 browser.runtime.sendNativeMessage('app', { pagina: location.href }).then(r => {
   if (!r) return;
-  if (r.resumir && window === top) setTimeout(resumir, 1200);
+  if (r.resumir && window === top) setTimeout(() => {
+    if (!r.ia) return resumir();
+    const nodo = document.querySelector('article') || document.querySelector('main') || document.body;
+    browser.runtime.sendNativeMessage('app', { texto: (document.title + '\n' + nodo.innerText).slice(0, 20000) });
+  }, 1200);
   if (r.oscuro) {
     const s = document.createElement('style');
     s.textContent = 'html{filter:invert(1) hue-rotate(180deg);background:#fff}img,video,iframe{filter:invert(1) hue-rotate(180deg)}';
