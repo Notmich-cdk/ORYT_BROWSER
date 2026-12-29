@@ -657,8 +657,35 @@ public class MainActivity extends Activity {
                     return GeckoResult.fromValue((permiso.permission == PERMISSION_AUTOPLAY_INAUDIBLE && permiso.uri.startsWith("moz-extension:"))
                             || getPreferences(MODE_PRIVATE).getBoolean("auto", false)
                             ? ContentPermission.VALUE_ALLOW : ContentPermission.VALUE_DENY);
+                if (permiso.permission == PERMISSION_GEOLOCATION) {
+                    final GeckoResult<Integer> r = new GeckoResult<>();
+                    preguntar(permiso.uri, "conocer tu ubicación",
+                            () -> r.complete(ContentPermission.VALUE_ALLOW), () -> r.complete(ContentPermission.VALUE_DENY));
+                    return r;
+                }
                 return GeckoResult.fromValue(ContentPermission.VALUE_DENY);
             }
+
+            @Override
+            public void onAndroidPermissionsRequest(GeckoSession s, String[] permisos, Callback respuesta) {
+                if (permisoPendiente != null) { respuesta.reject(); return; }
+                permisoPendiente = respuesta;
+                requestPermissions(permisos, 77);
+            }
+
+            @Override
+            public void onMediaPermissionRequest(GeckoSession s, String uri, MediaSource[] video, MediaSource[] audio, MediaCallback respuesta) {
+                String que = video != null && audio != null ? "usar tu cámara y micrófono"
+                        : video != null ? "usar tu cámara" : "usar tu micrófono";
+                preguntar(uri, que, () -> respuesta.grant(video == null ? null : video[0], audio == null ? null : audio[0]),
+                        respuesta::reject);
+            }
+        });
+        w.sesion.setMediaSessionDelegate(new org.mozilla.geckoview.MediaSession.Delegate() {
+            @Override public void onPlay(GeckoSession s, org.mozilla.geckoview.MediaSession m) { w.sonando = true; }
+            @Override public void onPause(GeckoSession s, org.mozilla.geckoview.MediaSession m) { w.sonando = false; }
+            @Override public void onStop(GeckoSession s, org.mozilla.geckoview.MediaSession m) { w.sonando = false; }
+            @Override public void onDeactivated(GeckoSession s, org.mozilla.geckoview.MediaSession m) { w.sonando = false; }
         });
         w.sesion.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
             @Override
@@ -742,6 +769,8 @@ public class MainActivity extends Activity {
             @Override
             public void onPageStart(GeckoSession s, String u) { w.enCarga = true; }
             @Override
+            public void onSessionStateChange(GeckoSession s, GeckoSession.SessionState e) { w.estado = e.toString(); }
+            @Override
             public void onPageStop(GeckoSession s, boolean bien) {
                 w.enCarga = false;
                 w.cargando = false;
@@ -817,7 +846,7 @@ public class MainActivity extends Activity {
         if (w.getSession() == null) w.setSession(w.sesion);
         String[] espera = pendientes.remove(w);
         if (espera != null) {
-            w.loadUrl(espera[0]);
+            w.restaurar(espera[0]);
         }
         quitarCaptura();
         suspenderViejas(w);
@@ -1115,18 +1144,29 @@ public class MainActivity extends Activity {
 
     private final java.util.ArrayList<Pagina> recientes = new java.util.ArrayList<>();
 
-    // Solo las 3 pestañas usadas más recientemente siguen cargadas
-    private void suspenderViejas(Pagina actual) {
+    // Cuántas pestañas mantener cargadas según la RAM del teléfono y la que queda libre
+    private int limiteVivas() {
+        android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo();
+        ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m);
+        if (m.lowMemory) return 1;
+        double gb = m.totalMem / 1e9;
+        int n = gb < 3.5 ? 2 : gb < 6.5 ? 4 : gb < 9 ? 6 : 9;
+        return m.availMem < m.threshold * 2 ? Math.max(2, n / 2) : n;
+    }
+
+    private void suspenderViejas(Pagina actual) { suspenderViejas(actual, limiteVivas()); }
+
+    private void suspenderViejas(Pagina actual, int limite) {
         recientes.remove(actual);
         recientes.add(0, actual);
         recientes.retainAll(paginas);
         for (Pagina p : paginas) {
             int puesto = recientes.indexOf(p);
-            if (puesto >= 0 && puesto < 3) continue;
+            if (p == actual || (puesto >= 0 && puesto < limite)) continue;
             String u = p.getUrl();
             boolean flotando = false;
             for (Flota f : flotas) if (f.solo == p) flotando = true;
-            if (flotando || p.privada || pendientes.containsKey(p) || !p.sesion.isOpen() || u == null || !u.startsWith("http")) continue;
+            if (flotando || p.sonando || p.enCarga || p.privada || pendientes.containsKey(p) || !p.sesion.isOpen() || u == null || !u.startsWith("http")) continue;
             pendientes.put(p, new String[] {u, p.titulo == null ? "" : p.titulo});
             p.puerto = null;
             p.releaseSession();
@@ -1137,6 +1177,7 @@ public class MainActivity extends Activity {
     @Override
     public void onTrimMemory(int nivel) {
         super.onTrimMemory(nivel);
+        if (web != null && (nivel == TRIM_MEMORY_RUNNING_CRITICAL || nivel >= TRIM_MEMORY_COMPLETE)) suspenderViejas(web, 1);
         if (nivel < TRIM_MEMORY_RUNNING_LOW) return;
         // Con poca memoria se sueltan las imágenes grandes; las miniaturas se quedan
         for (Pagina p : paginas) p.foto = null;
@@ -1488,12 +1529,35 @@ public class MainActivity extends Activity {
         despertar();
     }
 
+    private GeckoSession.PermissionDelegate.Callback permisoPendiente;
+
+    private void preguntar(String uri, String que, Runnable si, Runnable no) {
+        final boolean[] acepto = {false};
+        new android.app.AlertDialog.Builder(this)
+                .setMessage(Uri.parse(uri).getHost() + " quiere " + que)
+                .setPositiveButton("Permitir", (d, n) -> acepto[0] = true)
+                .setNegativeButton("Bloquear", null)
+                .setOnDismissListener(d -> (acepto[0] ? si : no).run())
+                .show();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int codigo, String[] permisos, int[] resultados) {
+        super.onRequestPermissionsResult(codigo, permisos, resultados);
+        if (codigo != 77 || permisoPendiente == null) return;
+        boolean alguno = false; // ubicación aproximada sin la exacta también sirve
+        for (int r : resultados) alguno |= r == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (alguno) permisoPendiente.grant(); else permisoPendiente.reject();
+        permisoPendiente = null;
+    }
+
     private void aplicarMotor() {
         android.content.SharedPreferences p = getPreferences(MODE_PRIVATE);
         int zoom = p.getInt("zoom", 100);
         if (p.getBoolean("x_letra", false)) zoom = Math.max(125, zoom);
         GeckoRuntimeSettings a = motorWeb.getSettings();
         a.setAutomaticFontSizeAdjustment(false);
+        a.setAllowInsecureConnections(GeckoRuntimeSettings.HTTPS_ONLY_PRIVATE);
         a.setFontSizeFactor(zoom / 100f);
         a.setRemoteDebuggingEnabled(p.getBoolean("depurar", false));
         a.getContentBlocking().setAntiTracking(ContentBlocking.AntiTracking.DEFAULT
@@ -2562,6 +2626,8 @@ public class MainActivity extends Activity {
                 if (url.length() == 0) url = INICIO;
                 Pagina w = preparar(false);
                 pendientes.put(w, new String[] {url, titulo});
+                android.content.SharedPreferences guardado = getSharedPreferences("estados", MODE_PRIVATE);
+                if (url.equals(guardado.getString("u" + i, null))) w.estado = guardado.getString("e" + i, null);
                 w.mini = android.graphics.BitmapFactory.decodeFile(archivoMini(i).getPath());
             }
             if (!paginas.isEmpty())
@@ -2606,6 +2672,7 @@ public class MainActivity extends Activity {
         JSONArray urls = new JSONArray();
         int actual = 0;
         if (web != null) miniatura(web);
+        android.content.SharedPreferences.Editor estados = getSharedPreferences("estados", MODE_PRIVATE).edit().clear();
         for (Pagina w : paginas) {
             String[] espera = pendientes.get(w);
             String u = espera != null ? espera[0] : w.getUrl();
@@ -2613,9 +2680,13 @@ public class MainActivity extends Activity {
             String titulo = espera != null ? espera[1] : INICIO.equals(u) ? "" : w.getTitle();
             if (w == web) actual = urls.length();
             guardarMini(urls.length(), w.mini);
+            // Solo en el teléfono: el estado nunca se sincroniza
+            if (w.estado != null && u.startsWith("http") && w.estado.length() < 300_000)
+                estados.putString("u" + urls.length(), u).putString("e" + urls.length(), w.estado);
             urls.put(new JSONArray().put(INICIO.equals(u) ? "" : u).put(titulo == null ? "" : titulo));
         }
         getPreferences(MODE_PRIVATE).edit().putString("pestanas", urls.toString()).putInt("actual", actual).apply();
+        estados.apply();
     }
 
     void recargarAjustes() {
@@ -2792,13 +2863,15 @@ public class MainActivity extends Activity {
             aplicarMotor();
         } else if (que.equals("borrar-cookies")) {
             p.edit().remove("g_perfil_foto").remove("g_perfil_nombre").remove("g_cuentas").apply();
-            motorWeb.getStorageController().clearData(StorageController.ClearFlags.COOKIES);
+            motorWeb.getStorageController().clearData(StorageController.ClearFlags.COOKIES | StorageController.ClearFlags.PERMISSIONS);
             avisar("Cookies borradas");
         } else if (que.equals("borrar-cache")) {
             motorWeb.getStorageController().clearData(StorageController.ClearFlags.ALL_CACHES);
             avisar("Caché borrada");
         } else if (que.equals("borrar-historial")) {
             p.edit().remove("historial").apply();
+            getSharedPreferences("estados", MODE_PRIVATE).edit().clear().apply();
+            for (Pagina x : paginas) x.estado = null;
             for (Pagina w : paginas) w.sesion.purgeHistory();
             avisar("Historial borrado");
         }
@@ -2927,6 +3000,17 @@ public class MainActivity extends Activity {
         boolean atras, adelante, cargando, enCarga;
         Bitmap mini, foto;
         WebExtension.Port puerto;
+        String estado;   // historial, desplazamiento y formularios que entrega GeckoView
+        boolean sonando; // no se suspende mientras reproduce
+
+        // Recupera la sesión con su estado; si no hay, carga la dirección
+        void restaurar(String u) {
+            GeckoSession.SessionState e = estado != null && u.startsWith("http")
+                    ? GeckoSession.SessionState.fromString(estado) : null;
+            if (e == null) { loadUrl(u); return; }
+            url = u;
+            sesion.restoreState(e);
+        }
 
         Pagina(android.content.Context c) {
             this(c, false);
@@ -3145,7 +3229,7 @@ public class MainActivity extends Activity {
         w.releaseSession();
         w.sesion.open(motorWeb);
         w.setSession(w.sesion);
-        w.loadUrl(u);
+        w.restaurar(u);
     }
 
     private void buscarEnPagina(String texto, int modo) {
