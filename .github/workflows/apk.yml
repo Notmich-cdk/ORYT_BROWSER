@@ -9,11 +9,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Desempacar el codigo
         run: |
-          [ -f oryven.zip ] || exit 0
-          unzip -q oryven.zip -d /tmp/z
-          rm -rf /tmp/z/oryven/.git /tmp/z/oryven/.github
-          cp -a /tmp/z/oryven/. .
-          rm oryven.zip
+          [ -f oryt.zip ] || exit 0
+          unzip -q oryt.zip -d /tmp/z
+          rm -rf /tmp/z/oryt/.git /tmp/z/oryt/.github
+          cp -a /tmp/z/oryt/. .
+          rm oryt.zip
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add -A
@@ -30,13 +30,8 @@ jobs:
           [ -n "$CLAVE_BASE64" ] || exit 0
           echo "$CLAVE_BASE64" | base64 -d > "$RUNNER_TEMP/clave.p12"
           echo "CLAVE_ARCHIVO=$RUNNER_TEMP/clave.p12" >> "$GITHUB_ENV"
-      - name: Ver huellas SHA
-        env:
-          CLAVE_PASSWORD: ${{ secrets.CLAVE_PASSWORD }}
-        run: |
-          keytool -list -v -keystore "$RUNNER_TEMP/clave.p12" -alias oryven -storepass:env CLAVE_PASSWORD | grep -E 'SHA1:|SHA256:'
       - run: gradle assembleDebug
         env:
           CLAVE_PASSWORD: ${{ secrets.CLAVE_PASSWORD }}
       - uses: actions/upload-artifact@v4
-        with: { name: oryven, path: app/build/outputs/apk/debug/*.apk }
+        with: { name: oryt, path: app/build/outputs/apk/debug/*.apk }
