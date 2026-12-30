@@ -2,7 +2,11 @@
 let ahorro = false, dominios = [];
 function conectar() {
   const puerto = browser.runtime.connectNative('app');
-  puerto.onMessage.addListener(m => { ahorro = m.ahorro; dominios = m.dominios; });
+  puerto.onMessage.addListener(m => {
+    if (m.accion !== 'leerPagina') { ahorro = m.ahorro; dominios = m.dominios; return; }
+    // Solo responde la pestaña cuya dirección coincide
+    browser.tabs.query({ active: true }).then(t => t.forEach(p => browser.tabs.sendMessage(p.id, m).catch(e => console.log(e))));
+  });
   puerto.onDisconnect.addListener(() => setTimeout(conectar, 500));
 }
 conectar();

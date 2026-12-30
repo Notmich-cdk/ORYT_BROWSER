@@ -16,13 +16,23 @@ if (window === top && /^((www|myaccount)\.)?google\.com$/.test(location.hostname
   };
   buscar();
 }
+// Lee la página sin recargarla cuando ORYT lo pide
+if (window === top) browser.runtime.onMessage.addListener(m => {
+  if (m.accion !== 'leerPagina' || m.url !== location.href) return;
+  if (m.ia) return enviarTexto();
+  browser.runtime.sendNativeMessage('app', { leido: true });
+  resumir();
+});
+function enviarTexto() {
+  const nodo = document.querySelector('article') || document.querySelector('main') || document.body;
+  browser.runtime.sendNativeMessage('app', { texto: (document.title + '\n' + nodo.innerText).slice(0, 20000) });
+}
+
 // Modo oscuro y tus extensiones
 browser.runtime.sendNativeMessage('app', { pagina: location.href }).then(r => {
   if (!r) return;
   if (r.resumir && window === top) setTimeout(() => {
-    if (!r.ia) return resumir();
-    const nodo = document.querySelector('article') || document.querySelector('main') || document.body;
-    browser.runtime.sendNativeMessage('app', { texto: (document.title + '\n' + nodo.innerText).slice(0, 20000) });
+    if (r.ia) enviarTexto(); else resumir();
   }, 1200);
   if (r.oscuro) {
     const s = document.createElement('style');

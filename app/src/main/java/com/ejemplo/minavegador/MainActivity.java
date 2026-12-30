@@ -95,8 +95,7 @@ public class MainActivity extends Activity {
         vigilarCierres();
         Diario.anotar(this, "Actividad creada");
         if (Ia.disponible(this))
-            com.google.firebase.appcheck.FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
-                    com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory.getInstance());
+            Verificacion.instalar(this);
         bytesAlAbrir = bytes();
         acento = getPreferences(MODE_PRIVATE).getInt("acento", Color.rgb(195, 183, 250));
         sinAnuncios = getPreferences(MODE_PRIVATE).getBoolean("x_anuncios", true);
@@ -1765,6 +1764,29 @@ public class MainActivity extends Activity {
 
     private String resumirUrl; // página de la que se pidió resumen
     private String iaUrl; // página cuyo texto irá a ORYT AI
+    private Pagina esperaTexto; // pestaña a la que se le pidió leer
+
+    // Pide el texto sin recargar; solo recarga si la página no contesta
+    private void pedirTextoPagina(boolean conIa) {
+        final Pagina w = web;
+        final String u = w.getUrl();
+        if (u == null || !u.startsWith("http")) { avisar("Abre primero una página"); return; }
+        esperaTexto = w;
+        final Runnable respaldo = () -> {
+            if (esperaTexto != w || web != w) return;
+            if (conIa) iaUrl = u;
+            else esperaTexto = null;
+            resumirUrl = u;
+            w.reload();
+        };
+        if (fondo == null) { respaldo.run(); return; }
+        try {
+            fondo.postMessage(new JSONObject().put("accion", "leerPagina").put("ia", conIa).put("url", u));
+            w.postDelayed(respaldo, 3000);
+        } catch (JSONException e) {
+            respaldo.run();
+        }
+    }
 
     private JSONObject paraPagina(Pagina v, String u) throws JSONException {
         JSONArray codigos = new JSONArray();
@@ -2286,6 +2308,11 @@ public class MainActivity extends Activity {
         s.setFocusable(false);
         pc.addView(s);
         fila(lista, menu, "buscar", "ORYT AI", () -> Ia.abrir(this, null, privadas.contains(web)));
+        if (web.getUrl() != null && web.getUrl().startsWith("http"))
+            fila(lista, menu, "buscar", "ORYT AI: esta página", () -> {
+                if (!Ia.disponible(this)) Ia.abrir(this, null, privadas.contains(web));
+                else pedirTextoPagina(true);
+            });
         linea(lista);
         final LinearLayout mas = new LinearLayout(this);
         mas.setOrientation(LinearLayout.VERTICAL);
@@ -2300,7 +2327,7 @@ public class MainActivity extends Activity {
         fila(mas, menu, "buscar", "Resumir página", new Runnable() { public void run() {
             String u = web.getUrl();
             if (u == null || !u.startsWith("http")) avisar("Abre primero una página");
-            else { resumirUrl = u; web.reload(); }
+            else pedirTextoPagina(false);
         } });
         fila(mas, menu, "buscar", "¿Cómo se usa?", new Runnable() { public void run() {
             new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Cómo usar ORYT")
@@ -2324,12 +2351,6 @@ public class MainActivity extends Activity {
         fila(mas, menu, "extension", "Extensiones de Firefox", new Runnable() { public void run() { extensionesFirefox(); } });
         fila(mas, menu, "extension", "Mis scripts", new Runnable() { public void run() { misExtensiones(); } });
         fila(mas, menu, "buscar", "Buscador: " + MOTORES[motor], new Runnable() { public void run() { elegirMotor(); } });
-        fila(mas, menu, "buscar", "ORYT AI: esta página", () -> {
-            String u = web.getUrl();
-            if (u == null || !u.startsWith("http")) avisar("Abre primero una página");
-            else if (!Ia.disponible(this)) Ia.abrir(this, null, false);
-            else { iaUrl = u; resumirUrl = u; web.reload(); }
-        });
         fila(mas, menu, "config", "Cuenta ORYT", () -> Cuenta.abrir(this));
         fila(mas, menu, "predet", "Usar como predeterminado", new Runnable() { public void run() { predeterminado(); } });
         fila(mas, menu, "config", "Ajustes", new Runnable() { public void run() { seccion("ajustes"); } });
@@ -3185,7 +3206,14 @@ public class MainActivity extends Activity {
                     return null;
                 }
                 if (mensaje instanceof JSONObject && ((JSONObject) mensaje).has("texto")) {
-                    if (w == web) Ia.abrir(MainActivity.this, ((JSONObject) mensaje).optString("texto"), w.privada);
+                    if (w == web && esperaTexto == w) {
+                        esperaTexto = null;
+                        Ia.abrir(MainActivity.this, ((JSONObject) mensaje).optString("texto"), w.privada);
+                    }
+                    return null;
+                }
+                if (mensaje instanceof JSONObject && ((JSONObject) mensaje).has("leido")) {
+                    if (esperaTexto == w) esperaTexto = null;
                     return null;
                 }
                 try {
