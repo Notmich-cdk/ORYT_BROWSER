@@ -23,26 +23,29 @@ jobs:
           cat > "$RUNNER_TEMP/prueba.sh" <<'FIN'
           APP=com.ejemplo.minavegador.gecko
           mkdir -p resultados
-          foto() { adb exec-out screencap -p > "resultados/$1.png"; }
-          abrir() { adb shell am start -a android.intent.action.VIEW -d "$1" $APP; sleep 20; }
-          adb install -r app/build/outputs/apk/debug/*.apk || exit 1
+          trap 'kill $(jobs -p) 2>/dev/null' EXIT
+          foto() { timeout 30 adb exec-out screencap -p > "resultados/$1.png" || echo "Sin captura: $1"; }
+          abrir() { timeout 60 adb shell am start -a android.intent.action.VIEW -d "$1" $APP; sleep 20; }
+          timeout 300 adb install -r app/build/outputs/apk/debug/*.apk || exit 1
           adb logcat -c
-          adb shell am start -n $APP/com.ejemplo.minavegador.MainActivity
+          # Se guarda en vivo: si el emulador muere, el registro se conserva
+          adb logcat -v time > resultados/registro-completo.txt 2>&1 &
+          (while sleep 15; do date +%T; timeout 10 adb shell "pidof $APP; grep MemAvailable /proc/meminfo" || echo "emulador sin respuesta"; done) > resultados/estado.txt 2>&1 &
+          timeout 60 adb shell am start -n $APP/com.ejemplo.minavegador.MainActivity
           sleep 30; foto 1-inicio
           abrir https://es.wikipedia.org/wiki/Android; foto 2-pagina
           abrir https://commons.wikimedia.org/wiki/Main_Page
           abrir https://blox-fruits.fandom.com/wiki/Blox_Fruits; foto 3-pesada
-          abrir https://www.youtube.com
           abrir https://www.mozilla.org; foto 4-cinco-pestanas
-          adb shell input keyevent KEYCODE_HOME; sleep 60
-          adb shell am start -n $APP/com.ejemplo.minavegador.MainActivity; sleep 10; foto 5-al-volver
-          adb shell settings put system font_scale 1.3; sleep 10; foto 6-letra-grande
-          adb shell dumpsys meminfo $APP > resultados/memoria.txt
-          adb logcat -d -s oryt-tabs > resultados/diagnostico.txt
-          adb logcat -d > resultados/registro-completo.txt
-          adb logcat -d -b crash > resultados/fallos.txt
+          timeout 60 adb shell input keyevent KEYCODE_HOME; sleep 60
+          timeout 60 adb shell am start -n $APP/com.ejemplo.minavegador.MainActivity; sleep 10; foto 5-al-volver
+          timeout 60 adb shell settings put system font_scale 1.3; sleep 10; foto 6-letra-grande
+          abrir https://www.youtube.com; foto 7-youtube
+          timeout 60 adb shell dumpsys meminfo $APP > resultados/memoria.txt
+          grep oryt-tabs resultados/registro-completo.txt > resultados/diagnostico.txt
+          timeout 60 adb logcat -d -b crash > resultados/fallos.txt
           if grep -q "$APP" resultados/fallos.txt; then echo "LA APP SE CERRÓ"; exit 1; fi
-          if ! adb shell pidof $APP; then echo "LA APP NO ESTÁ ABIERTA"; exit 1; fi
+          if ! timeout 60 adb shell pidof $APP; then echo "LA APP NO ESTÁ ABIERTA"; exit 1; fi
           FIN
       - uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -50,8 +53,9 @@ jobs:
           arch: x86_64
           target: google_apis
           ram-size: 4096M
+          cores: 4
           disk-size: 6G
-          script: bash "$RUNNER_TEMP/prueba.sh"
+          script: timeout 900 bash "$RUNNER_TEMP/prueba.sh"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: resultados-prueba, path: resultados/ }
