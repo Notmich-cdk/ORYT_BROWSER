@@ -23,3 +23,11 @@ Causas halladas leyendo el código (no reproducidas en un dispositivo):
 - Cambiar densidad, tamaño de letra o idioma recreaba la actividad y destruía las sesiones.
 Sin resolver: "Resumir página" y "ORYT AI: esta página" todavía recargan para leer el texto.
 Pruebas de estrés: ninguna ejecutada.
+
+# Versión 40 (diseño)
+- Barra superior: inicio, dirección con candado, estrella (favoritos), menú. Barra inferior: atrás, adelante, inicio, contador de pestañas, menú lateral.
+- Pestañas privadas aparte: la tira y el contador muestran solo las del modo actual; la cuadrícula tiene selector Pestañas / Privadas con fondo morado.
+- Isla dinámica bajo la barra: progreso de descargas, favoritos y volver a una pestaña reciente (del mismo modo).
+- ORYT AI se abre entre las barras, con pantalla de bienvenida; tocar fuera la cierra.
+- Buscador de inicio estilo neón de cristal (opción "Neón", ahora por defecto).
+- Sin compilar ni probar en dispositivo. "Generar imagen" no se incluyó: requiere plan de pago.

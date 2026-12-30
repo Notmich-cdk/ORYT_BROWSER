@@ -168,7 +168,7 @@ interruptor(c,'Widgets transparentes',leer('vidrio',true)==='t',()=>{poner('vidr
 interruptor(c,'Widgets de cristal',leer('vidrio',true),()=>{poner('vidrio',!leer('vidrio',true));
 poner('wg',leer('wg',[]).map(w=>{delete w.v;return w}));vidrio();pintarWidgets();nativo('vidrio')})}
 function todo(){color(leer('color','#c3b7fa'));fondo(leer('foto',null));document.body.classList.toggle('oscuro',leer('oscuro',false));accesos();posicion(leer('posicion','medio'));visibles();estilo();reloj();
-vidrio();document.body.dataset.letra=leer('letra','normal');document.body.dataset.busc=leer('busc','cristal');$('treloj').value=leer('reloj',36);$('hora').style.fontSize=leer('reloj',36)+'px';marcar()}
+vidrio();document.body.dataset.letra=leer('letra','normal');document.body.dataset.busc=leer('busc','neon');$('treloj').value=leer('reloj',36);$('hora').style.fontSize=leer('reloj',36)+'px';marcar()}
 ['letra','busc'].forEach(k=>document.querySelectorAll('[data-'+k+']').forEach(b=>b.onclick=()=>{poner(k,b.dataset[k]);todo()}));
 $('treloj').oninput=()=>{poner('reloj',+$('treloj').value);todo()};
 $('restablecer').onclick=()=>{if(!confirm('¿Volver al estilo original? Tu historial y accesos no se borran.'))return;

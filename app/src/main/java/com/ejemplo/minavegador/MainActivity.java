@@ -18,6 +18,7 @@ import android.webkit.URLUtil;
 import org.mozilla.geckoview.*;
 import android.widget.*;
 import java.util.ArrayList;
+import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -59,6 +60,46 @@ public class MainActivity extends Activity {
     private volatile String[] bloqueados = new String[0];
     private final java.util.HashSet<Pagina> privadas = new java.util.HashSet<Pagina>();
     private LinearLayout barraBuscar;
+    private LinearLayout barraInf;
+    private ImageView btnAtras, btnAdelante;
+    private TextView contadorInf;
+    private Isla isla;
+    private boolean gridPriv;
+    private TextView segNormal, segPriv;
+    private final ArrayList<Pagina> usadas = new ArrayList<>();
+    private HorizontalScrollView tiraFondo;
+
+    private ImageView iconoBoton(String nombre, String descripcion, final Runnable accion) {
+        ImageView v = new ImageView(this);
+        v.setImageResource(icono(nombre));
+        v.setColorFilter(TEXTO);
+        v.setPadding(dp(11), dp(11), dp(11), dp(11));
+        v.setContentDescription(descripcion);
+        v.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { accion.run(); } });
+        return v;
+    }
+
+    private String tituloDe(Pagina p) {
+        String t = pendientes.containsKey(p) ? pendientes.get(p)[1] : p.getTitle();
+        return t == null || t.length() == 0 || "Inicio".equals(t) ? (privadas.contains(p) ? "Privada" : "Nueva pestaña") : t;
+    }
+
+    // Pestañas usadas hace poco, solo del mismo modo (normales con normales, privadas con privadas)
+    private List<Pagina> recientesDelModo() {
+        List<Pagina> r = new ArrayList<>();
+        boolean priv = web != null && privadas.contains(web);
+        for (Pagina p : usadas)
+            if (p != web && paginas.contains(p) && privadas.contains(p) == priv && r.size() < 5) r.add(p);
+        for (Pagina p : paginas)
+            if (p != web && privadas.contains(p) == priv && !r.contains(p) && r.size() < 5) r.add(p);
+        return r;
+    }
+
+    private void navInferior() {
+        if (btnAtras == null) return;
+        btnAtras.setAlpha(web != null && web.atras ? 1f : .35f);
+        btnAdelante.setAlpha(web != null && web.adelante ? 1f : .35f);
+    }
     private LinearLayout barraNav;
     private LinearLayout encabezado;
     private boolean enInicio;
@@ -109,6 +150,7 @@ public class MainActivity extends Activity {
         tiras = new LinearLayout(this);
         tiras.setGravity(android.view.Gravity.BOTTOM);
         HorizontalScrollView scroll = new HorizontalScrollView(this);
+        tiraFondo = scroll;
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.addView(tiras);
         scroll.setPadding(dp(8), dp(6), dp(8), 0);
@@ -140,32 +182,23 @@ public class MainActivity extends Activity {
         capsula.setColor(FONDO);
         capsula.setCornerRadius(dp(24));
         direccion.setBackground(capsula);
-        direccion.setPadding(dp(18), dp(9), dp(18), dp(9));
+        direccion.setPadding(dp(14), dp(9), dp(18), dp(9));
+        direccion.setCompoundDrawablePadding(dp(8));
 
         LinearLayout barra = new LinearLayout(this);
         barraNav = barra;
         barra.setGravity(android.view.Gravity.CENTER_VERTICAL);
         barra.setBackgroundColor(BARRA);
         barra.setPadding(dp(4), dp(5), dp(4), dp(5));
-        barra.addView(boton("☰", new Runnable() { public void run() { abrirCajon(); } }),
-                new LinearLayout.LayoutParams(dp(46), dp(44)));
-        barra.addView(boton("←", new Runnable() { public void run() { if (web != null && web.atras) web.goBack(); } }),
+        barra.addView(iconoBoton("inicio", "Inicio", new Runnable() { public void run() { if (web != null) web.loadUrl(INICIO); } }),
                 new LinearLayout.LayoutParams(dp(46), dp(44)));
         barra.addView(direccion, new LinearLayout.LayoutParams(0, -2, 1f));
+        barra.addView(iconoBoton("estrella", "Guardar en favoritos", new Runnable() { public void run() { if (web != null) marcar(); } }),
+                new LinearLayout.LayoutParams(dp(42), dp(44)));
         final Button mas = boton("⋮", null);
         mas.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { if (web != null) abrirMenu(v); }
         });
-        Button cuantas = boton("", new Runnable() { public void run() { abrirCuadricula(); } });
-        cuantas.setContentDescription("Ver pestañas");
-        android.graphics.drawable.GradientDrawable atras = redondo(Color.TRANSPARENT, 4), frente = redondo(BARRA, 4);
-        atras.setStroke(dp(2), TEXTO);
-        frente.setStroke(dp(2), TEXTO);
-        android.graphics.drawable.LayerDrawable cuatro = new android.graphics.drawable.LayerDrawable(
-                new android.graphics.drawable.Drawable[] {atras, frente});
-        cuatro.setLayerInset(0, dp(18), dp(12), dp(14), dp(18));
-        cuatro.setLayerInset(1, dp(13), dp(17), dp(19), dp(13));
-        cuantas.setBackground(cuatro);
         botonBajando = new ImageView(this);
         botonBajando.setImageResource(getResources().getIdentifier("m_descargas", "drawable", getPackageName()));
         botonBajando.setColorFilter(TEXTO);
@@ -173,9 +206,34 @@ public class MainActivity extends Activity {
         botonBajando.setContentDescription("Descargando");
         botonBajando.setVisibility(View.GONE);
         botonBajando.setOnClickListener(v -> seccion("descargas"));
-        barra.addView(botonBajando, new LinearLayout.LayoutParams(dp(42), dp(44)));
-        barra.addView(cuantas, new LinearLayout.LayoutParams(dp(46), dp(44)));
         barra.addView(mas, new LinearLayout.LayoutParams(dp(46), dp(44)));
+
+        // Barra de abajo: atrás, adelante, inicio, pestañas y menú lateral
+        LinearLayout inf = new LinearLayout(this);
+        barraInf = inf;
+        inf.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        inf.setBackgroundColor(BARRA);
+        btnAtras = iconoBoton("atras", "Atrás", new Runnable() { public void run() { if (web != null && web.atras) web.goBack(); } });
+        btnAdelante = iconoBoton("adelante", "Adelante", new Runnable() { public void run() { if (web != null && web.adelante) web.goForward(); } });
+        contadorInf = new TextView(this);
+        contadorInf.setTextColor(TEXTO);
+        contadorInf.setTextSize(13);
+        contadorInf.setTypeface(Typeface.DEFAULT_BOLD);
+        contadorInf.setGravity(android.view.Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable marcoInf = redondo(Color.TRANSPARENT, 7);
+        marcoInf.setStroke(dp(2), TEXTO);
+        contadorInf.setBackground(marcoInf);
+        contadorInf.setContentDescription("Ver pestañas");
+        contadorInf.setOnClickListener(v -> abrirCuadricula());
+        FrameLayout cajaContador = new FrameLayout(this);
+        cajaContador.addView(contadorInf, new FrameLayout.LayoutParams(dp(28), dp(28), android.view.Gravity.CENTER));
+        cajaContador.setOnClickListener(v -> abrirCuadricula());
+        inf.addView(btnAtras, new LinearLayout.LayoutParams(0, -1, 1f));
+        inf.addView(btnAdelante, new LinearLayout.LayoutParams(0, -1, 1f));
+        inf.addView(iconoBoton("inicio", "Inicio", new Runnable() { public void run() { if (web != null) web.loadUrl(INICIO); } }),
+                new LinearLayout.LayoutParams(0, -1, 1f));
+        inf.addView(cajaContador, new LinearLayout.LayoutParams(0, -1, 1f));
+        inf.addView(boton("☰", new Runnable() { public void run() { abrirCajon(); } }), new LinearLayout.LayoutParams(0, -1, 1f));
         contenedor = new FrameLayout(this);
 
         barraBuscar = new LinearLayout(this);
@@ -214,14 +272,50 @@ public class MainActivity extends Activity {
         FrameLayout cuerpo = new FrameLayout(this);
         cuerpo.setBackgroundColor(FONDO);
         cuerpo.setFitsSystemWindows(true);
-        cuerpo.addView(contenedor, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams lcont = new FrameLayout.LayoutParams(-1, -1);
+        lcont.bottomMargin = dp(52);
+        cuerpo.addView(contenedor, lcont);
+        cuerpo.addView(inf, new FrameLayout.LayoutParams(-1, dp(52), android.view.Gravity.BOTTOM));
         cuerpo.addView(raiz, new FrameLayout.LayoutParams(-1, -2));
         encabezado = raiz;
+        isla = new Isla(this, new Isla.Puente() {
+            public List<String[]> favoritos() {
+                List<String[]> r = new ArrayList<>();
+                JSONArray l = arreglo(getPreferences(MODE_PRIVATE).getString("marcadores", "[]"));
+                for (int i = 0; i < l.length() && r.size() < 12; i++) {
+                    JSONArray f = l.optJSONArray(i);
+                    if (f != null) r.add(new String[] {f.optString(0), f.optString(1)});
+                }
+                return r;
+            }
+            public List<String> recientes() {
+                List<String> r = new ArrayList<>();
+                for (Pagina p : recientesDelModo()) r.add(tituloDe(p));
+                return r;
+            }
+            public void abrirUrl(String url) { if (web != null) web.loadUrl(url); }
+            public void irAReciente(int i) {
+                List<Pagina> l = recientesDelModo();
+                if (i < l.size()) elegir(l.get(i));
+            }
+            public void verDescargas() { seccion("descargas"); }
+        });
+        barraNav.addView(isla.capsula, 1, new LinearLayout.LayoutParams(-2, dp(40)));
+        cuerpo.addView(isla, new FrameLayout.LayoutParams(-2, -2, android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL));
+        Ia.region = () -> {
+            int[] a = new int[2], b = new int[2];
+            encabezado.getLocationOnScreen(a);
+            barraInf.getLocationOnScreen(b);
+            int arriba = a[1] + encabezado.getHeight();
+            return new int[] {arriba, b[1] - arriba};
+        };
+        Ia.leerPagina = () -> pedirTextoPagina(true);
         raiz.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             public void onLayoutChange(View v, int a, int b, int c, int d, int e, int f, int g, int h) {
                 if (d - b != h - f) v.post(new Runnable() {
                     public void run() {
                         ajustarBarra(enInicio);
+                        isla.setTranslationY(encabezado.getHeight() + dp(6));
                         for (Flota x : flotas) colocarFlota(x);
                         if (web != null && enInicio) web.llamar("margen", margen());
                     }
@@ -700,9 +794,9 @@ public class MainActivity extends Activity {
                 pintarPestanas();
             }
             @Override
-            public void onCanGoBack(GeckoSession s, boolean puede) { w.atras = puede; }
+            public void onCanGoBack(GeckoSession s, boolean puede) { w.atras = puede; if (w == web) navInferior(); }
             @Override
-            public void onCanGoForward(GeckoSession s, boolean puede) { w.adelante = puede; }
+            public void onCanGoForward(GeckoSession s, boolean puede) { w.adelante = puede; if (w == web) navInferior(); }
             @Override
             public GeckoResult<AllowOrDeny> onLoadRequest(GeckoSession s, LoadRequest r) {
                 if (r.uri.startsWith("http") && w.url != null && interna(w.url)) {
@@ -836,6 +930,9 @@ public class MainActivity extends Activity {
     }
 
     private void elegir(Pagina w) {
+        usadas.remove(w);
+        usadas.add(0, w);
+        Ia.cerrar();
         if (web != null && web != w && barraBuscar.getVisibility() == View.VISIBLE) cerrarBusqueda();
         web = w;
         enviarDatos(w);
@@ -968,19 +1065,34 @@ public class MainActivity extends Activity {
         cerrarSugerencias();
         miniatura(web);
         filtro = "";
+        gridPriv = privadas.contains(web);
         cuadricula = new LinearLayout(this);
         cuadricula.setOrientation(LinearLayout.VERTICAL);
         cuadricula.setBackgroundColor(cPanel());
         cuadricula.setClickable(true);
 
         FrameLayout arriba = new FrameLayout(this);
-        Button mas = boton("+", () -> { cerrarCuadricula(); nueva(INICIO); });
+        Button mas = boton("+", () -> { cerrarCuadricula(); nueva(INICIO, gridPriv); });
         mas.setTextSize(28);
         mas.setTextColor(Color.rgb(32, 33, 36));
         mas.setBackground(redondo(Color.rgb(232, 234, 246), 14));
         mas.setPadding(0, 0, 0, 0);
         arriba.addView(mas, new FrameLayout.LayoutParams(dp(48), dp(48),
                 android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL));
+        LinearLayout segmento = new LinearLayout(this);
+        segmento.setBackground(redondo(cTarjeta(), 18));
+        segmento.setPadding(dp(3), dp(3), dp(3), dp(3));
+        segNormal = new TextView(this);
+        segPriv = new TextView(this);
+        for (TextView t : new TextView[] {segNormal, segPriv}) {
+            t.setGravity(android.view.Gravity.CENTER);
+            t.setTextSize(14);
+            t.setPadding(dp(14), dp(7), dp(14), dp(7));
+            segmento.addView(t);
+        }
+        segNormal.setOnClickListener(v -> { gridPriv = false; llenarCuadricula(); });
+        segPriv.setOnClickListener(v -> { gridPriv = true; llenarCuadricula(); });
+        arriba.addView(segmento, new FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER));
         cuentaTabs = new TextView(this);
         cuentaTabs.setTextColor(cTexto());
         cuentaTabs.setTextSize(14);
@@ -1040,11 +1152,29 @@ public class MainActivity extends Activity {
 
     private void llenarCuadricula() {
         filasTabs.removeAllViews();
-        cuentaTabs.setText(String.valueOf(paginas.size()));
+        int nNormal = 0, nPriv = 0;
+        for (Pagina x : paginas) { if (privadas.contains(x)) nPriv++; else nNormal++; }
+        cuentaTabs.setText(String.valueOf(gridPriv ? nPriv : nNormal));
+        cuadricula.setBackgroundColor(gridPriv ? Color.rgb(22, 13, 40) : cPanel());
+        segNormal.setText("Pestañas  " + nNormal);
+        segPriv.setText("🔒 Privadas  " + nPriv);
+        segNormal.setTextColor(gridPriv ? cTexto() : Color.WHITE);
+        segPriv.setTextColor(gridPriv ? Color.WHITE : cTexto());
+        segNormal.setBackground(gridPriv ? null : redondo(Color.rgb(124, 77, 255), 15));
+        segPriv.setBackground(gridPriv ? redondo(Color.rgb(124, 77, 255), 15) : null);
         int altoFoto = Math.round((contenedor.getWidth() / 2 - dp(34)) * 1.18f);
         LinearLayout fila = null;
         int puestas = 0;
+        if ((gridPriv ? nPriv : nNormal) == 0) {
+            TextView vacio = new TextView(this);
+            vacio.setText(gridPriv ? "No hay pestañas privadas.\nToca + para abrir una." : "No hay pestañas.");
+            vacio.setTextColor(cTexto());
+            vacio.setGravity(android.view.Gravity.CENTER);
+            vacio.setPadding(0, dp(60), 0, 0);
+            filasTabs.addView(vacio, new LinearLayout.LayoutParams(-1, -2));
+        }
         for (final Pagina w : paginas) {
+            if (privadas.contains(w) != gridPriv) continue;
             String t = pendientes.containsKey(w) ? pendientes.get(w)[1] : w.getTitle();
             if (t == null || t.length() == 0 || "Inicio".equals(t)) t = privadas.contains(w) ? "Privada" : "Nueva pestaña";
             String u = pendientes.containsKey(w) ? pendientes.get(w)[0] : w.getUrl();
@@ -1199,6 +1329,7 @@ public class MainActivity extends Activity {
             if (cerradas.size() > 20) cerradas.removeLast();
         }
         privadas.remove(w);
+        usadas.remove(w);
         for (Flota f : new ArrayList<Flota>(flotas)) if (f.solo == w) quitarFlota(f);
         contenedor.removeView(w);
         Diario.anotar(this, "#" + w.id + " cerrada por el usuario o la página");
@@ -1222,6 +1353,7 @@ public class MainActivity extends Activity {
     private String firmaPestanas;
 
     private void pintarAhora() {
+        navInferior();
         StringBuilder firma = new StringBuilder().append(enInicio).append(acento);
         for (Pagina w : paginas)
             firma.append('|').append(System.identityHashCode(w)).append(w == web).append(privadas.contains(w))
@@ -1230,8 +1362,13 @@ public class MainActivity extends Activity {
         if (recienAbierta == null && firma.toString().equals(firmaPestanas)) return;
         firmaPestanas = firma.toString();
         tiras.removeAllViews();
-        int ancho = paginas.size() > 1 ? 168 : 210;
+        final boolean modoPriv = web != null && privadas.contains(web);
+        int deEsteModo = 0;
+        for (Pagina x : paginas) if (privadas.contains(x) == modoPriv) deEsteModo++;
+        if (contadorInf != null) contadorInf.setText(String.valueOf(deEsteModo));
+        int ancho = deEsteModo > 1 ? 168 : 210;
         for (final Pagina w : paginas) {
+            if (privadas.contains(w) != modoPriv) continue;
             String t = pendientes.containsKey(w) ? pendientes.get(w)[1] : w.getTitle();
             if (t == null || t.length() == 0 || "Inicio".equals(t)) t = privadas.contains(w) ? "Privada" : "Nueva pestaña";
             LinearLayout ficha = new LinearLayout(this);
@@ -1294,7 +1431,7 @@ public class MainActivity extends Activity {
                 ficha.animate().alpha(1f).translationY(0).setDuration(220);
             }
         }
-        tiras.addView(boton("+", new Runnable() { public void run() { nueva(INICIO); } }),
+        tiras.addView(boton("+", new Runnable() { public void run() { nueva(INICIO, modoPriv); } }),
                 new LinearLayout.LayoutParams(dp(46), dp(44)));
     }
 
@@ -1311,8 +1448,12 @@ public class MainActivity extends Activity {
         boolean cambio = inicio != enInicio;
         enInicio = inicio;
         boolean privada = privadas.contains(web);
+        if (privada) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         barraNav.setBackgroundColor(con(privada ? Color.rgb(64, 40, 104) : BARRA, inicio ? 120 : 255));
-        encabezado.setBackgroundColor(con(FONDO, inicio ? 70 : 255));
+        barraInf.setBackgroundColor(privada ? Color.rgb(64, 40, 104) : BARRA);
+        tiraFondo.setBackgroundColor(privada ? Color.rgb(30, 18, 52) : Color.TRANSPARENT);
+        encabezado.setBackgroundColor(privada ? Color.rgb(24, 14, 42) : con(FONDO, inicio ? 70 : 255));
         ((android.graphics.drawable.GradientDrawable) direccion.getBackground()).setColor(con(FONDO, inicio ? 140 : 255));
         margenPagina(web, inicio ? 0 : encabezado.getHeight());
         for (Flota x : flotas) colocarFlota(x);
@@ -1529,6 +1670,10 @@ public class MainActivity extends Activity {
 
     private void mostrarDireccion(String u) {
         direccion.setText(u == null || interna(u) ? "" : u.replaceFirst("^https://(www\\.)?", ""));
+        android.graphics.drawable.Drawable candado = u != null && u.startsWith("https://")
+                ? getResources().getDrawable(icono("candado"), getTheme()) : null;
+        if (candado != null) candado.setBounds(0, 0, dp(16), dp(16));
+        direccion.setCompoundDrawables(candado, null, null, null);
         boolean privada = privadas.contains(web);
         direccion.setHint(privada ? "Pestaña privada" : "Buscar o escribir una dirección");
         ajustarBarra(u == null || interna(u));
@@ -1931,11 +2076,7 @@ public class MainActivity extends Activity {
             hacer.add(() -> instalar(xpi("darkreader")));
             nombres.add("Buscar más en la tienda de Firefox");
             hacer.add(() -> nueva("https://addons.mozilla.org/es-MX/android/"));
-            new android.app.AlertDialog.Builder(this)
-                    .setTitle("Extensiones de Firefox")
-                    .setItems(nombres.toArray(new String[0]), (d, n) -> hacer.get(n).run())
-                    .setNegativeButton("Cerrar", null)
-                    .show();
+            hojaOpciones("Extensiones de Firefox", nombres, hacer);
         }, error -> avisar("No se pudieron leer las extensiones"));
     }
 
@@ -1946,9 +2087,10 @@ public class MainActivity extends Activity {
     private void menuExtension(final WebExtension x) {
         final WebExtensionController control = motorWeb.getWebExtensionController();
         String[] ops = {"Abrir", "Ajustes", x.metaData.enabled ? "Apagar" : "Encender", "Quitar"};
-        new android.app.AlertDialog.Builder(this)
-                .setTitle(nombreDe(x))
-                .setItems(ops, (d, n) -> {
+        ArrayList<Runnable> hacer = new ArrayList<>();
+        for (int i = 0; i < ops.length; i++) {
+            final int n = i;
+            hacer.add(() -> {
                     if (n == 0) {
                         WebExtension.Action a = acciones.get(x.id);
                         if (a != null) a.click();
@@ -1969,47 +2111,69 @@ public class MainActivity extends Activity {
                             avisar("Extensión quitada");
                         }, error -> avisar("No se pudo quitar"));
                     }
-                })
-                .show();
+            });
+        }
+        hojaOpciones(nombreDe(x), java.util.Arrays.asList(ops), hacer);
+    }
+
+    private LinearLayout tarjeta() {
+        LinearLayout t = new LinearLayout(this);
+        t.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        t.setBackground(Estilo.forma(this, Estilo.CAMPO, 18));
+        t.setPadding(dp(16), dp(14), dp(12), dp(14));
+        return t;
+    }
+
+    private void hojaOpciones(String titulo, java.util.List<String> nombres, java.util.List<Runnable> hacer) {
+        android.app.Dialog d = new android.app.Dialog(this);
+        LinearLayout lista = Estilo.hoja(this, d, titulo);
+        for (int i = 0; i < nombres.size(); i++) {
+            final Runnable r = hacer.get(i);
+            LinearLayout t = tarjeta();
+            t.addView(Estilo.texto(this, nombres.get(i), 15, android.graphics.Color.WHITE), new LinearLayout.LayoutParams(0, -2, 1f));
+            t.addView(Estilo.texto(this, "›", 20, Estilo.LAVANDA));
+            t.setOnClickListener(v -> { d.dismiss(); r.run(); });
+            lista.addView(t, Estilo.margen(this, -1, -2, 0, 4));
+        }
+        d.show();
     }
 
     private void misExtensiones() {
         final JSONArray lista = extensiones();
-        String[] nombres = new String[lista.length()];
-        boolean[] activas = new boolean[lista.length()];
+        android.app.Dialog d = new android.app.Dialog(this);
+        LinearLayout hoja = Estilo.hoja(this, d, "Mis scripts");
+        if (lista.length() == 0) hoja.addView(Estilo.texto(this, "Todavía no tienes scripts. Crea el primero.", 14, Estilo.GRIS), Estilo.margen(this, -1, -2, 0, 8));
         for (int i = 0; i < lista.length(); i++) {
-            JSONObject x = lista.optJSONObject(i);
-            nombres[i] = x.optString("nombre") + "  (" + x.optString("sitio") + ")";
-            activas[i] = x.optBoolean("on");
-        }
-        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this)
-                .setTitle("Mis scripts")
-                .setPositiveButton("Listo", null)
-                .setNeutralButton("Nueva", new android.content.DialogInterface.OnClickListener() {
-                    public void onClick(android.content.DialogInterface d, int n) { nuevaExtension(); }
-                });
-        if (lista.length() == 0) b.setMessage("Todavía no tienes ninguna. Toca Nueva para crear una.");
-        else {
-            b.setMultiChoiceItems(nombres, activas, new android.content.DialogInterface.OnMultiChoiceClickListener() {
-                public void onClick(android.content.DialogInterface d, int i, boolean si) {
-                    try {
-                        lista.getJSONObject(i).put("on", si);
-                        guardarExtensiones(lista);
-                    } catch (JSONException e) {
-                        android.util.Log.w("nav", e);
-                    }
-                }
+            final JSONObject x = lista.optJSONObject(i);
+            final int n = i;
+            LinearLayout t = tarjeta();
+            LinearLayout textos = new LinearLayout(this);
+            textos.setOrientation(LinearLayout.VERTICAL);
+            textos.addView(Estilo.texto(this, x.optString("nombre"), 16, android.graphics.Color.WHITE));
+            textos.addView(Estilo.texto(this, x.optString("sitio"), 12, Estilo.GRIS));
+            t.addView(textos, new LinearLayout.LayoutParams(0, -2, 1f));
+            android.widget.Switch si = new android.widget.Switch(this);
+            si.setChecked(x.optBoolean("on"));
+            si.setOnCheckedChangeListener((v, activo) -> {
+                try { x.put("on", activo); guardarExtensiones(lista); }
+                catch (JSONException e) { android.util.Log.w("nav", e); }
             });
-            b.setNegativeButton("Borrar desactivadas", new android.content.DialogInterface.OnClickListener() {
-                public void onClick(android.content.DialogInterface d, int n) {
-                    JSONArray quedan = new JSONArray();
-                    for (int i = 0; i < lista.length(); i++)
-                        if (lista.optJSONObject(i).optBoolean("on")) quedan.put(lista.optJSONObject(i));
-                    guardarExtensiones(quedan);
-                }
-            });
+            t.addView(si);
+            TextView borrar = Estilo.texto(this, "✕", 18, Estilo.GRIS);
+            borrar.setContentDescription("Borrar script");
+            borrar.setPadding(dp(14), dp(8), dp(6), dp(8));
+            borrar.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+                    .setMessage("¿Borrar " + x.optString("nombre") + "?")
+                    .setNegativeButton("Cancelar", null)
+                    .setPositiveButton("Borrar", (q, w) -> { lista.remove(n); guardarExtensiones(lista); d.dismiss(); misExtensiones(); })
+                    .show());
+            t.addView(borrar);
+            hoja.addView(t, Estilo.margen(this, -1, -2, 0, 4));
         }
-        b.show();
+        TextView nuevo = Estilo.boton(this, "+ Nuevo script", Estilo.VIOLETA, android.graphics.Color.WHITE);
+        nuevo.setOnClickListener(v -> { d.dismiss(); nuevaExtension(); });
+        hoja.addView(nuevo, Estilo.margen(this, -1, -2, 0, 6));
+        d.show();
     }
 
     private void nuevaExtension() {
@@ -3295,6 +3459,8 @@ public class MainActivity extends Activity {
         enPantallaCompleta = completa ? w : null;
         int ver = completa ? View.GONE : View.VISIBLE;
         encabezado.setVisibility(ver);
+        barraInf.setVisibility(ver);
+        isla.setVisibility(ver);
         capaFlotas.setVisibility(ver);
         margenPagina(w, completa || enInicio ? 0 : encabezado.getHeight());
         getWindow().getDecorView().setSystemUiVisibility(completa
@@ -3305,18 +3471,33 @@ public class MainActivity extends Activity {
     // ---- Icono de descarga: visible mientras quede algo bajando ----
     private ImageView botonBajando;
     private final java.util.HashSet<Long> bajando = new java.util.HashSet<Long>();
+    private boolean fallo;
     private final Runnable revisarBajadas = new Runnable() {
         public void run() {
             DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            long hecho = 0, total = 0;
+            String nombre = "";
             for (Long id : new ArrayList<Long>(bajando)) {
                 android.database.Cursor c = dm.query(new DownloadManager.Query().setFilterById(id));
-                int estado = c != null && c.moveToFirst()
-                        ? c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) : DownloadManager.STATUS_FAILED;
+                int estado = DownloadManager.STATUS_FAILED;
+                if (c != null && c.moveToFirst()) {
+                    estado = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                    hecho += c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                    total += Math.max(0, c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)));
+                    nombre = c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE));
+                }
                 if (c != null) c.close();
+                if (estado == DownloadManager.STATUS_FAILED) fallo = true;
                 if (estado == DownloadManager.STATUS_SUCCESSFUL || estado == DownloadManager.STATUS_FAILED) bajando.remove(id);
             }
-            if (bajando.isEmpty()) botonBajando.setVisibility(View.GONE);
-            else botonBajando.postDelayed(this, 1000);
+            if (bajando.isEmpty()) {
+                botonBajando.setVisibility(View.GONE);
+                isla.fin(!fallo);
+                fallo = false;
+            } else {
+                isla.descarga(total > 0 ? (int) (hecho * 100 / total) : -1, bajando.size(), nombre);
+                botonBajando.postDelayed(this, 1000);
+            }
         }
     };
 
