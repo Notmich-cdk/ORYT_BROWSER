@@ -189,7 +189,8 @@ final class Ia {
     }
 
     private static void burbuja(Activity a, LinearLayout mensajes, String s, boolean mia) {
-        TextView t = Estilo.texto(a, s, 15, Color.WHITE);
+        TextView t = Estilo.texto(a, "", 15, Color.WHITE);
+        t.setText(mia ? s : formato(s));
         t.setTextIsSelectable(true);
         t.setPadding(Estilo.dp(a, 14), Estilo.dp(a, 10), Estilo.dp(a, 14), Estilo.dp(a, 10));
         t.setBackground(Estilo.forma(a, mia ? Estilo.VIOLETA : Estilo.PANEL, 18));
@@ -202,6 +203,30 @@ final class Ia {
             aviso(a, "Copiado");
         });
         mensajes.addView(t, l);
+    }
+
+    // Convierte el Markdown básico de las respuestas en negritas y viñetas
+    private static CharSequence formato(String s) {
+        android.text.SpannableStringBuilder r = new android.text.SpannableStringBuilder();
+        for (String linea : s.split("\n", -1)) {
+            boolean titulo = linea.matches("#{1,6}\\s.*");
+            linea = linea.replaceFirst("^#{1,6}\\s+", "").replaceFirst("^(\\s*)[*-]\\s+", "$1• ");
+            if (r.length() > 0) r.append('\n');
+            int inicio = r.length();
+            String[] partes = linea.split("\\*\\*", -1);
+            for (int i = 0; i < partes.length; i++) {
+                int desde = r.length();
+                r.append(partes[i]);
+                if (i % 2 == 1) negrita(r, desde);
+            }
+            if (titulo) negrita(r, inicio);
+        }
+        return r;
+    }
+
+    private static void negrita(android.text.SpannableStringBuilder r, int desde) {
+        r.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), desde, r.length(),
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
     private static String explicar(Throwable t) {
