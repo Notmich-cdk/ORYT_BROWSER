@@ -13,7 +13,7 @@ function visibles(){const v=leer('ver',{}),c=$('ver');c.textContent='';partes.fo
 if(!['tendencias','wreloj','wnotas'].includes(id))interruptor(c,n,si,()=>{poner('ver',{...v,[id]:!si});visibles()})})}
 function color(h){document.documentElement.style.setProperty('--acento',h)}
 function paleta(){const c=$('colores');['#c3b7fa','#8ab4f8','#81c995','#fdd663','#f28b82','#ff8bcb','#78d9ec'].forEach(h=>{const b=el('button');b.style.background=h;b.setAttribute('aria-label','Color '+h);b.onclick=()=>{poner('color',h);color(h);nativo('color-'+h.slice(1))};c.append(b)});
-const mas=el('button');mas.className='mas';mas.textContent='+';mas.setAttribute('aria-label','Elegir tu color');mas.setAttribute('aria-expanded',!$('mas_color').hidden);mas.onclick=()=>{const r=$('mas_color');r.hidden=!r.hidden;mas.setAttribute('aria-expanded',!r.hidden)};c.append(mas)}
+const mas=el('button');mas.className='mas';mas.textContent='+';mas.setAttribute('aria-label','Elegir tu color');mas.onclick=()=>$('mas_color').showModal();c.append(mas)}
 function extensiones(d){const c=$('ext');c.textContent='';[['anuncios','Bloqueador de anuncios'],['oscuro','Páginas en oscuro'],['letra','Letra grande']].forEach(([k,n])=>interruptor(c,n,d['x_'+k],()=>nativo('ext-'+k)))}
 function tecnicos(d){const t=d.t;if(!t)return;
 $('motor_b').textContent='Buscador: '+d.motor;$('zoom_p').textContent='Tamaño del texto: '+t.zoom+' %';
@@ -331,3 +331,6 @@ document.addEventListener('visibilitychange',girar);girar();
 })();
 
 $('config').addEventListener('click',()=>document.dispatchEvent(new Event('visibilitychange'))); // reactiva el reloj al volver a ponerlo
+
+$('config').addEventListener('click',e=>{if(e.target.closest('#original')&&!confirm('¿Quitar el fondo actual?')){e.stopPropagation();e.preventDefault()}},true);
+$('yt').addEventListener('change',()=>{if($('yt').checked)alert('Función experimental: el fondo detrás de YouTube puede fallar.')});

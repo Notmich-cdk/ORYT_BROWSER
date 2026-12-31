@@ -194,6 +194,15 @@ body:not(.seccion) #clima{color:#fff;align-items:flex-end}#fecha{font-size:12px!
 #config>.op,#masajustes>.op,#ver>.op,#vidrio>.op{grid-column:auto}
 #degradados[hidden],#vidrio[hidden]{display:none!important}
 #colores button.mas{background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red);color:#fff;font-size:22px;border:2px solid #fff;padding:0}
+#config>.op.fila{grid-column:1/-1;gap:12px}
+.fila span{flex:1}
+.fila small{display:block;opacity:.65;font-size:12px;margin-top:3px}
+#mas_color{width:min(86vw,340px);border:1px solid #ffffff30;border-radius:24px;background:#202124;color:#fff;padding:18px;text-align:center}
+#mas_color::backdrop{background:#0009}
+#mas_color input[type=range]{width:100%;margin:14px 0}
+#mas_color .op{justify-content:center;width:100%}
+#mas_color form{display:block;background:none;border:0;box-shadow:none;padding:0;backdrop-filter:none}
+#mas_color form button{order:0;width:100%;font-size:15px;background:#ffffff1f;border-radius:16px;margin:0;padding:12px}
 </style><link rel="stylesheet" href="widgets.css"></head><body>
 <div id="foto_fondo" hidden></div><video id="video_fondo" muted loop playsinline autoplay hidden></video><div id="noche"></div>
 <div id="app">
@@ -205,11 +214,10 @@ body:not(.seccion) #clima{color:#fff;align-items:flex-end}#fecha{font-size:12px!
 <section id="panel" class="caja" hidden></section>
 <section id="config" class="caja" hidden>
 <h2>Fondo</h2>
-<label class="op">Usar una foto como fondo<input id="foto" type="file" accept="image/*" hidden></label>
-<label class="op">Usar un video como fondo animado<input id="video" type="file" accept="video/*" hidden></label>
-<button class="op" id="original">Quitar fondo</button>
-<label class="op"><input id="yt" type="checkbox"> Ver mi fondo detrás de YouTube (experimental)</label>
-<small style="display:block;margin:4px 6px 10px;opacity:.75">Función experimental: el video puede trabarse o detenerse.</small>
+<label class="op fila"><span>Usar una foto como fondo<small>Reemplaza el fondo actual.</small></span><input id="foto" type="file" accept="image/*" hidden></label>
+<label class="op fila"><span>Usar un video como fondo animado<small>⚠ Experimental: puede trabarse. Máximo 60 MB.</small></span><input id="video" type="file" accept="video/*" hidden></label>
+<label class="op fila"><span>Ver mi fondo detrás de YouTube<small>⚠ Experimental.</small></span><input id="yt" type="checkbox"></label>
+<button class="op fila" id="original"><span>Quitar fondo<small>Te pedirá confirmación.</small></span></button>
 <h2>Pantalla de inicio</h2>
 <button class="op" id="cambiar">Cambiar ciudad del clima</button>
 <button class="op" id="oscurecer">Modo oscuro del inicio</button>
@@ -219,7 +227,7 @@ body:not(.seccion) #clima{color:#fff;align-items:flex-end}#fecha{font-size:12px!
 <button class="op" id="restablecer">Restablecer el estilo</button>
 <h2>Color</h2><div id="colores"></div>
 <h2>Más ajustes</h2><div id="masajustes"></div>
-<div id="mas_color" hidden><h2>Tu color</h2><div id="rueda"><i></i></div><input id="luz" type="range" min="35" max="100" value="100" aria-label="Brillo"></div>
+<dialog id="mas_color"><h2>Tu color</h2><div id="rueda"><i></i></div><input id="luz" type="range" min="35" max="100" value="100" aria-label="Brillo"><form method="dialog"><button class="op">Listo</button></form></dialog>
 <h2>Temas completos</h2><div id="temas" class="trio" style="flex-wrap:wrap"></div>
 <h2>Fondos de Japón</h2><div class="trio"><button class="op" data-jp="jp0">Atardecer</button><button class="op" data-jp="jp1">Sakura</button><button class="op" data-jp="jp2">Noche</button></div>
 <h2 hidden>Fondos de color</h2><div id="degradados" class="fila_c" hidden></div>

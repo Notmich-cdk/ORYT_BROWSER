@@ -78,9 +78,9 @@ final class Ia {
         final ScrollView rollo = new ScrollView(a);
         rollo.addView(mensajes);
         todo.addView(rollo, new LinearLayout.LayoutParams(-1, 0, 1f));
-        ProgressBar espera = new ProgressBar(a);
+        LinearLayout espera = puntos(a);
         espera.setVisibility(android.view.View.GONE);
-        todo.addView(espera);
+        todo.addView(espera, Estilo.margen(a, -2, -2, 0, 4));
 
         // Caja de pregunta con borde violeta
         LinearLayout fila = new LinearLayout(a);
@@ -118,6 +118,10 @@ final class Ia {
             turnos.add(turno("user", material + pregunta));
             enviar.setEnabled(false);
             espera.setVisibility(android.view.View.VISIBLE);
+            if (charla[0].length() == 0) mensajes.removeAllViews();
+            burbuja(a, mensajes, pregunta, true);
+            campo.setText("");
+            rollo.post(() -> rollo.fullScroll(android.view.View.FOCUS_DOWN));
             try {
                 GenerativeModelFutures modelo = GenerativeModelFutures.from(
                         FirebaseAI.getInstance(GenerativeBackend.googleAI()).generativeModel(MODELO, null, null, null, null,
@@ -132,13 +136,13 @@ final class Ia {
                         if (!privada) guardar(p, id[0], charla[0]);
                         if (!d.isShowing()) return;
                         repintar[0].run();
-                        campo.setText("");
                         rollo.post(() -> rollo.fullScroll(android.view.View.FOCUS_DOWN));
                     }
                     public void onFailure(Throwable t) {
                         if (!d.isShowing()) return;
                         enviar.setEnabled(true);
                         espera.setVisibility(android.view.View.GONE);
+                        campo.setText(pregunta);
                         burbuja(a, mensajes, "⚠ " + explicar(t) + "\n\nDetalle: " + t.getMessage(), false);
                         rollo.post(() -> rollo.fullScroll(android.view.View.FOCUS_DOWN));
                     }
@@ -146,6 +150,7 @@ final class Ia {
             } catch (RuntimeException e) {
                 enviar.setEnabled(true);
                 espera.setVisibility(android.view.View.GONE);
+                campo.setText(pregunta);
                 aviso(a, explicar(e));
             }
         };
@@ -313,6 +318,28 @@ final class Ia {
     }
 
     private static boolean leerDisponible() { return leerPagina != null; }
+
+    /** Burbuja con tres puntos que laten mientras la IA piensa. */
+    private static LinearLayout puntos(Activity a) {
+        LinearLayout caja = new LinearLayout(a);
+        caja.setBackground(Estilo.forma(a, Estilo.PANEL, 18));
+        caja.setPadding(Estilo.dp(a, 12), Estilo.dp(a, 10), Estilo.dp(a, 12), Estilo.dp(a, 10));
+        caja.setContentDescription("ORYT AI está pensando");
+        for (int i = 0; i < 3; i++) {
+            android.view.View punto = new android.view.View(a);
+            punto.setBackground(Estilo.forma(a, Estilo.LAVANDA, 5));
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Estilo.dp(a, 8), Estilo.dp(a, 8));
+            l.setMargins(Estilo.dp(a, 4), 0, Estilo.dp(a, 4), 0);
+            caja.addView(punto, l);
+            android.animation.ObjectAnimator latido = android.animation.ObjectAnimator.ofFloat(punto, "alpha", 0.2f, 1f);
+            latido.setDuration(450);
+            latido.setStartDelay(i * 150);
+            latido.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            latido.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+            latido.start();
+        }
+        return caja;
+    }
 
     private static void burbuja(Activity a, LinearLayout mensajes, String s, boolean mia) {
         TextView t = Estilo.texto(a, "", 15, Color.WHITE);

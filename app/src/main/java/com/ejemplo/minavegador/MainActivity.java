@@ -153,7 +153,8 @@ public class MainActivity extends Activity {
         tiraFondo = scroll;
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.addView(tiras);
-        scroll.setPadding(dp(8), dp(6), dp(8), 0);
+        scroll.setPadding(dp(2), dp(6), dp(8), 0);
+        tiras.setPadding(0, 0, dp(32), 0);
 
         direccion = new EditText(this);
         direccion.setHint("Buscar o escribir una dirección");
@@ -1369,14 +1370,14 @@ public class MainActivity extends Activity {
         int deEsteModo = 0;
         for (Pagina x : paginas) if (privadas.contains(x) == modoPriv) deEsteModo++;
         if (contadorInf != null) contadorInf.setText(String.valueOf(deEsteModo));
-        int ancho = deEsteModo > 1 ? 180 : 220;
+        int ancho = deEsteModo > 1 ? 204 : 240;
         for (final Pagina w : paginas) {
             if (privadas.contains(w) != modoPriv) continue;
             String t = pendientes.containsKey(w) ? pendientes.get(w)[1] : w.getTitle();
             if (t == null || t.length() == 0 || "Inicio".equals(t)) t = privadas.contains(w) ? "Privada" : "Nueva pestaña";
             LinearLayout ficha = new LinearLayout(this);
             ficha.setBackground(new FormaPestana(con(w == web ? BARRA : FONDO, enInicio ? (w == web ? 190 : 110) : 255), dp(18)));
-            ficha.setPadding(dp(16), 0, dp(14), 0);
+            ficha.setPadding(dp(24), 0, dp(28), 0);
             Button titulo = boton(t, new Runnable() { public void run() { elegir(w); } });
             titulo.setTextSize(15);
             titulo.setSingleLine();
@@ -1413,7 +1414,8 @@ public class MainActivity extends Activity {
             }),
                     new LinearLayout.LayoutParams(dp(38), -1));
             LinearLayout.LayoutParams lf = new LinearLayout.LayoutParams(dp(ancho), dp(44));
-            lf.rightMargin = dp(3);
+            lf.rightMargin = -dp(32);
+            ficha.setTranslationZ(w == web ? 1f : 0f);
             tiras.addView(ficha, lf);
             if (w == web) {
                 ((FormaPestana) ficha.getBackground()).borde(privadas.contains(w) ? Color.rgb(160, 110, 255) : acento, dp(1));
