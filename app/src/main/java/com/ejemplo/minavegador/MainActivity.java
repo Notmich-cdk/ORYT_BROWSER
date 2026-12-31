@@ -193,8 +193,6 @@ public class MainActivity extends Activity {
         barra.addView(iconoBoton("inicio", "Inicio", new Runnable() { public void run() { if (web != null) web.loadUrl(INICIO); } }),
                 new LinearLayout.LayoutParams(dp(46), dp(44)));
         barra.addView(direccion, new LinearLayout.LayoutParams(0, -2, 1f));
-        barra.addView(iconoBoton("estrella", "Guardar en favoritos", new Runnable() { public void run() { if (web != null) marcar(); } }),
-                new LinearLayout.LayoutParams(dp(42), dp(44)));
         final Button mas = boton("⋮", null);
         mas.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { if (web != null) abrirMenu(v); }
@@ -232,7 +230,7 @@ public class MainActivity extends Activity {
         inf.addView(btnAdelante, new LinearLayout.LayoutParams(0, -1, 1f));
         inf.addView(iconoBoton("inicio", "Inicio", new Runnable() { public void run() { if (web != null) web.loadUrl(INICIO); } }),
                 new LinearLayout.LayoutParams(0, -1, 1f));
-        inf.addView(cajaContador, new LinearLayout.LayoutParams(0, -1, 1f));
+        barra.addView(cajaContador, barra.indexOfChild(mas), new LinearLayout.LayoutParams(dp(40), dp(44)));
         inf.addView(boton("☰", new Runnable() { public void run() { abrirCajon(); } }), new LinearLayout.LayoutParams(0, -1, 1f));
         contenedor = new FrameLayout(this);
 
@@ -273,9 +271,8 @@ public class MainActivity extends Activity {
         cuerpo.setBackgroundColor(FONDO);
         cuerpo.setFitsSystemWindows(true);
         FrameLayout.LayoutParams lcont = new FrameLayout.LayoutParams(-1, -1);
-        lcont.bottomMargin = dp(52);
+        lcont.bottomMargin = 0;
         cuerpo.addView(contenedor, lcont);
-        cuerpo.addView(inf, new FrameLayout.LayoutParams(-1, dp(52), android.view.Gravity.BOTTOM));
         cuerpo.addView(raiz, new FrameLayout.LayoutParams(-1, -2));
         encabezado = raiz;
         isla = new Isla(this, new Isla.Puente() {
@@ -299,16 +296,22 @@ public class MainActivity extends Activity {
                 if (i < l.size()) elegir(l.get(i));
             }
             public void verDescargas() { seccion("descargas"); }
+            public void accion(int i) {
+                if (web == null) return;
+                if (i == 0) { if (web.atras) web.goBack(); }
+                else if (i == 1) { if (web.adelante) web.goForward(); }
+                else if (i == 2) web.reload();
+                else if (i == 3) marcar();
+                else if (i == 4) nueva(INICIO);
+                else if (i == 5) nueva(INICIO, true);
+                else if (i == 6) seccion("historial");
+                else if (i == 7) seccion("descargas");
+                else if (i == 8) Ia.abrir(MainActivity.this, null, privadas.contains(web));
+                else abrirCajon();
+            }
         });
         barraNav.addView(isla.capsula, 1, new LinearLayout.LayoutParams(-2, dp(40)));
         cuerpo.addView(isla, new FrameLayout.LayoutParams(-2, -2, android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL));
-        Ia.region = () -> {
-            int[] a = new int[2], b = new int[2];
-            encabezado.getLocationOnScreen(a);
-            barraInf.getLocationOnScreen(b);
-            int arriba = a[1] + encabezado.getHeight();
-            return new int[] {arriba, b[1] - arriba};
-        };
         Ia.leerPagina = () -> pedirTextoPagina(true);
         raiz.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             public void onLayoutChange(View v, int a, int b, int c, int d, int e, int f, int g, int h) {
@@ -1372,11 +1375,8 @@ public class MainActivity extends Activity {
             String t = pendientes.containsKey(w) ? pendientes.get(w)[1] : w.getTitle();
             if (t == null || t.length() == 0 || "Inicio".equals(t)) t = privadas.contains(w) ? "Privada" : "Nueva pestaña";
             LinearLayout ficha = new LinearLayout(this);
-            android.graphics.drawable.GradientDrawable forma = new android.graphics.drawable.GradientDrawable();
-            forma.setColor(con(w == web ? BARRA : FONDO, enInicio ? (w == web ? 160 : 80) : 255));
-            float r = dp(12);
-            forma.setCornerRadii(new float[] {r, r, r, r, 0, 0, 0, 0});
-            ficha.setBackground(forma);
+            ficha.setBackground(new FormaPestana(con(w == web ? BARRA : FONDO, enInicio ? (w == web ? 190 : 110) : 255), dp(12)));
+            ficha.setPadding(dp(12), 0, dp(8), 0);
             Button titulo = boton(t, new Runnable() { public void run() { elegir(w); } });
             titulo.setTextSize(15);
             titulo.setSingleLine();

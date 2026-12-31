@@ -15,13 +15,14 @@ final class Isla extends LinearLayout {
         void abrirUrl(String url);
         void irAReciente(int i);
         void verDescargas();
+        void accion(int i);
     }
 
     private final Activity a;
     private final Puente puente;
     final LinearLayout capsula;
     private final LinearLayout panel;
-    private final TextView estado, favoritos, pestanas;
+    private final TextView estado, boton;
     private final ProgressBar barra;
     private String abierto = "";
     private boolean bajando;
@@ -41,17 +42,19 @@ final class Isla extends LinearLayout {
         estado = Estilo.texto(a, "", 13, Color.WHITE);
         estado.setPadding(Estilo.dp(a, 6), 0, Estilo.dp(a, 6), 0);
         estado.setVisibility(GONE);
-        estado.setOnClickListener(v -> puente.verDescargas());
-        barra = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
+                barra = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
         barra.setMax(100);
         barra.setVisibility(GONE);
         barra.getProgressDrawable().setColorFilter(Estilo.VIOLETA, android.graphics.PorterDuff.Mode.SRC_IN);
-        favoritos = icono("★", "Favoritos");
-        pestanas = icono("⇄", "Volver a una pestaña");
+        boton = Estilo.texto(a, "✦", 18, Estilo.LAVANDA);
+        boton.setGravity(Gravity.CENTER);
+        boton.setPadding(Estilo.dp(a, 6), 0, Estilo.dp(a, 6), 0);
+        capsula.setGravity(Gravity.CENTER);
+        capsula.setMinimumWidth(Estilo.dp(a, 48));
+        capsula.setContentDescription("Abrir la isla");
+        capsula.addView(boton);
         capsula.addView(estado);
-        capsula.addView(barra, new LayoutParams(Estilo.dp(a, 54), Estilo.dp(a, 4)));
-        capsula.addView(favoritos);
-        capsula.addView(pestanas);
+        capsula.addView(barra, new LayoutParams(Estilo.dp(a, 40), Estilo.dp(a, 4)));
         panel = new LinearLayout(a);
         panel.setOrientation(VERTICAL);
         panel.setBackground(Estilo.forma(a, 0xF2050507, 22));
@@ -60,16 +63,27 @@ final class Isla extends LinearLayout {
         LayoutParams lp = new LayoutParams(a.getResources().getDisplayMetrics().widthPixels - Estilo.dp(a, 32), -2);
         lp.topMargin = Estilo.dp(a, 6);
         addView(panel, lp);
-        favoritos.setOnClickListener(v -> mostrar(abierto.equals("fav") ? "" : "fav"));
-        pestanas.setOnClickListener(v -> mostrar(abierto.equals("tab") ? "" : "tab"));
+        capsula.setOnClickListener(v -> mostrar(abierto.isEmpty() ? "menu" : ""));
     }
 
-    private TextView icono(String s, String descripcion) {
-        TextView t = Estilo.texto(a, s, 17, Estilo.LAVANDA);
-        t.setGravity(Gravity.CENTER);
-        t.setContentDescription(descripcion);
-        t.setPadding(Estilo.dp(a, 12), Estilo.dp(a, 6), Estilo.dp(a, 12), Estilo.dp(a, 6));
-        return t;
+    private void acciones() {
+        String[] n = {"←\nAtrás", "→\nAdelante", "↻\nRecargar", "☆\nGuardar", "＋\nNueva", "◐\nPrivada",
+                "◷\nHistorial", "↓\nDescargas", "✦\nORYT AI", "☰\nMenú", "★\nFavoritos", "⇄\nPestañas"};
+        LinearLayout fila = null;
+        for (int i = 0; i < n.length; i++) {
+            if (i % 4 == 0) { fila = new LinearLayout(a); panel.addView(fila, new LayoutParams(-1, -2)); }
+            final int k = i;
+            TextView t = Estilo.boton(a, n[i], Estilo.CAMPO, Color.WHITE);
+            t.setGravity(Gravity.CENTER);
+            t.setTextSize(12);
+            t.setOnClickListener(v -> {
+                if (k >= 10) mostrar(k == 10 ? "fav" : "tab");
+                else { mostrar(""); puente.accion(k); }
+            });
+            LayoutParams p = new LayoutParams(0, Estilo.dp(a, 58), 1f);
+            p.setMargins(Estilo.dp(a, 3), Estilo.dp(a, 3), Estilo.dp(a, 3), Estilo.dp(a, 3));
+            fila.addView(t, p);
+        }
     }
 
     private void mostrar(String que) {
@@ -77,7 +91,9 @@ final class Isla extends LinearLayout {
         abierto = que;
         panel.removeAllViews();
         if (que.isEmpty()) { panel.setVisibility(GONE); return; }
-        if (que.equals("fav")) {
+        if (que.equals("menu")) {
+            acciones();
+        } else if (que.equals("fav")) {
             List<String[]> l = puente.favoritos();
             panel.addView(Estilo.texto(a, "Favoritos", 13, Estilo.GRIS));
             if (l.isEmpty()) panel.addView(Estilo.texto(a, "Aún no guardas favoritos. Toca ☆ en la barra.", 14, Color.WHITE));

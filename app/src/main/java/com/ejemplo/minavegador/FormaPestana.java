@@ -1,0 +1,28 @@
+package com.ejemplo.minavegador;
+
+import android.graphics.*;
+import android.graphics.drawable.Drawable;
+
+/** Pestaña estilo Chrome: esquinas redondas arriba y base que se abre hacia la barra. */
+final class FormaPestana extends Drawable {
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final float r;
+    FormaPestana(int color, float radio) { p.setColor(color); r = radio; }
+    @Override public void draw(Canvas c) {
+        float a = getBounds().width(), h = getBounds().height();
+        Path f = new Path();
+        f.moveTo(0, h);
+        f.quadTo(r, h, r, h - r);
+        f.lineTo(r, r);
+        f.quadTo(r, 0, 2 * r, 0);
+        f.lineTo(a - 2 * r, 0);
+        f.quadTo(a - r, 0, a - r, r);
+        f.lineTo(a - r, h - r);
+        f.quadTo(a - r, h, a, h);
+        f.close();
+        c.drawPath(f, p);
+    }
+    @Override public void setAlpha(int alfa) { p.setAlpha(alfa); }
+    @Override public void setColorFilter(ColorFilter filtro) { p.setColorFilter(filtro); }
+    @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+}

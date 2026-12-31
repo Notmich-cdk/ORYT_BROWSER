@@ -113,8 +113,8 @@ body.ajustando #config{position:fixed;left:0;right:0;bottom:0;top:calc(var(--mar
 body.ajustando #config>h2:first-of-type{display:block}
 body[data-letra=serif] *{font-family:Georgia,"Noto Serif",serif!important}
 body[data-letra=mono] *{font-family:"Droid Sans Mono",monospace!important}
-body[data-busc=cristal] form{background:linear-gradient(100deg,#ffffff14,#4a32d066);backdrop-filter:blur(14px);border:1px solid #ffffffb0;border-radius:22px;box-shadow:inset 0 0 14px #ffffffa0,0 0 48px #3a24b8aa}
-body[data-busc=cristal] form button{font-size:0;background:no-repeat center/26px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8'%3E%3Ccircle cx='10.5' cy='10.5' r='7'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/svg%3E")}
+body[data-busc=cristal] form{background:linear-gradient(180deg,#ffffff30,#2a303c66 45%,#ffffff24);backdrop-filter:blur(16px);border:1.5px solid #ffffff90;border-radius:40px;padding:6px 18px;box-shadow:inset 0 0 18px #ffffff66,0 12px 24px #0007}
+body[data-busc=cristal] form button{order:-1;margin-right:8px;width:44px;flex:none;font-size:0;background:no-repeat center/26px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8eaee' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='7'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/svg%3E")}
 body[data-busc=contorno] form{background:transparent;border:2px solid var(--acento);box-shadow:none}
 #lienzo{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #mas_w{margin-left:auto;width:40px;height:40px;border-radius:50%;background:#303134ee;font-size:20px;position:relative;z-index:6}#mas_w+#clima{margin-left:0}
@@ -189,6 +189,9 @@ body:not(.seccion) #clima{color:#fff;align-items:flex-end}#fecha{font-size:12px!
 #config .op{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:15px 16px;margin-top:8px;border-radius:16px;background:linear-gradient(135deg,#24222d,#19181f);border:1px solid #ffffff14}
 #config label.op::after,#config button.op[id]::after{content:"›";opacity:.6;font-size:20px}
 #config div>.op{justify-content:center}
+#config:not([hidden]),#masajustes,#ver,#vidrio{display:grid;grid-template-columns:1fr 1fr;column-gap:8px;align-content:start}
+#config>*,#masajustes>*,#ver>*,#vidrio>*{grid-column:1/-1;min-width:0}
+#config>.op,#masajustes>.op,#ver>.op,#vidrio>.op{grid-column:auto}
 </style><link rel="stylesheet" href="widgets.css"></head><body>
 <div id="foto_fondo" hidden></div><video id="video_fondo" muted loop playsinline autoplay hidden></video><div id="noche"></div>
 <div id="app">
@@ -201,15 +204,17 @@ body:not(.seccion) #clima{color:#fff;align-items:flex-end}#fecha{font-size:12px!
 <section id="config" class="caja" hidden>
 <h2>Fondo</h2>
 <label class="op">Usar una foto como fondo<input id="foto" type="file" accept="image/*" hidden></label>
-<h2>Posición del buscador</h2><div style="display:flex;gap:8px"><button class="op" data-pos="arriba">Arriba</button><button class="op" data-pos="medio">En medio</button><button class="op" data-pos="abajo">Abajo</button></div>
 <label class="op">Usar un video como fondo animado<input id="video" type="file" accept="video/*" hidden></label>
-<small style="display:block;margin:4px 6px 10px;opacity:.75">Función experimental: el video puede trabarse o detenerse.</small>
-<label class="op"><input id="yt" type="checkbox"> Ver mi fondo detrás de YouTube (experimental)</label>
 <button class="op" id="original">Quitar fondo</button>
+<label class="op"><input id="yt" type="checkbox"> Ver mi fondo detrás de YouTube (experimental)</label>
+<small style="display:block;margin:4px 6px 10px;opacity:.75">Función experimental: el video puede trabarse o detenerse.</small>
 <h2>Pantalla de inicio</h2>
 <button class="op" id="cambiar">Cambiar ciudad del clima</button>
 <button class="op" id="oscurecer">Modo oscuro del inicio</button>
 <button class="op" id="quitar">Quitar mis accesos añadidos</button>
+<button class="op" id="nombre">Cambiar el nombre del inicio</button>
+<button class="op" id="mifrase">Escribir mi propia frase</button>
+<button class="op" id="restablecer">Restablecer el estilo</button>
 <h2>Color</h2><div id="colores"></div>
 <h2>Más ajustes</h2><div id="masajustes"></div>
 <h2>Tu color</h2><div id="rueda"><i></i></div><input id="luz" type="range" min="35" max="100" value="100" aria-label="Brillo">
@@ -221,13 +226,11 @@ body:not(.seccion) #clima{color:#fff;align-items:flex-end}#fecha{font-size:12px!
 <h2>Accesos rápidos</h2><div class="trio" id="formas"></div>
 <h2>Tu estilo</h2>
 <label class="rango">Tamaño del venado <input type="range" id="logo" min="0" max="180"></label>
-<button class="op" id="nombre">Cambiar el nombre del inicio</button>
-<button class="op" id="mifrase">Escribir mi propia frase</button>
 <div id="reloj12"></div>
 <h2>Letra</h2><div class="trio"><button class="op" data-letra="normal">Normal</button><button class="op" data-letra="serif">Clásica</button><button class="op" data-letra="mono">Terminal</button></div>
+<h2>Posición del buscador</h2><div style="display:flex;gap:8px"><button class="op" data-pos="arriba">Arriba</button><button class="op" data-pos="medio">En medio</button><button class="op" data-pos="abajo">Abajo</button></div>
 <h2>Estilo del buscador</h2><div class="trio"><button class="op" data-busc="solido">Sólido</button><button class="op" data-busc="cristal">Cristal</button><button class="op" data-busc="neon">Neón</button><button class="op" data-busc="contorno">Contorno</button></div>
 <label class="rango">Tamaño del reloj <input type="range" id="treloj" min="24" max="64"></label>
-<button class="op" id="restablecer">Restablecer el estilo</button>
 <h2>Widgets</h2><div id="vidrio"></div>
 <h2>Mostrar en el inicio</h2><div id="ver"></div>
 </section>
