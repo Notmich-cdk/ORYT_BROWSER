@@ -7,6 +7,12 @@ import android.graphics.drawable.Drawable;
 final class FormaPestana extends Drawable {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float r;
+    private final Paint linea = new Paint(Paint.ANTI_ALIAS_FLAG);
+    void borde(int color, float ancho) {
+        linea.setStyle(Paint.Style.STROKE);
+        linea.setStrokeWidth(ancho);
+        linea.setColor(color);
+    }
     FormaPestana(int color, float radio) { p.setColor(color); r = radio; }
     @Override public void draw(Canvas c) {
         float a = getBounds().width(), h = getBounds().height();
@@ -19,8 +25,8 @@ final class FormaPestana extends Drawable {
         f.quadTo(a - r, 0, a - r, r);
         f.lineTo(a - r, h - r);
         f.quadTo(a - r, h, a, h);
-        f.close();
-        c.drawPath(f, p);
+        c.drawPath(f, p); // el relleno se cierra solo por la base
+        if (linea.getStrokeWidth() > 0) c.drawPath(f, linea); // el borde deja la base abierta
     }
     @Override public void setAlpha(int alfa) { p.setAlpha(alfa); }
     @Override public void setColorFilter(ColorFilter filtro) { p.setColorFilter(filtro); }

@@ -1416,7 +1416,7 @@ public class MainActivity extends Activity {
             lf.rightMargin = dp(3);
             tiras.addView(ficha, lf);
             if (w == web) {
-                forma.setStroke(dp(1), privadas.contains(w) ? Color.rgb(160, 110, 255) : acento);
+                ((FormaPestana) ficha.getBackground()).borde(privadas.contains(w) ? Color.rgb(160, 110, 255) : acento, dp(1));
                 final View activa = ficha;
                 activa.post(new Runnable() {
                     public void run() {
