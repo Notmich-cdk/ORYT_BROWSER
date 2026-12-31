@@ -37,7 +37,7 @@ final class Isla extends LinearLayout {
         setElevation(Estilo.dp(a, 10));
         capsula = new LinearLayout(a);
         capsula.setGravity(Gravity.CENTER_VERTICAL);
-        capsula.setBackground(Estilo.forma(a, 0xFF050507, 20));
+        capsula.setBackground(Estilo.forma(a, 0x66202124, 20));
         capsula.setPadding(Estilo.dp(a, 8), Estilo.dp(a, 2), Estilo.dp(a, 8), Estilo.dp(a, 2));
         estado = Estilo.texto(a, "", 13, Color.WHITE);
         estado.setPadding(Estilo.dp(a, 6), 0, Estilo.dp(a, 6), 0);
@@ -57,7 +57,7 @@ final class Isla extends LinearLayout {
         capsula.addView(barra, new LayoutParams(Estilo.dp(a, 40), Estilo.dp(a, 4)));
         panel = new LinearLayout(a);
         panel.setOrientation(VERTICAL);
-        panel.setBackground(Estilo.forma(a, 0xF2050507, 22));
+        panel.setBackground(Estilo.forma(a, 0xB3202124, 22));
         panel.setPadding(Estilo.dp(a, 12), Estilo.dp(a, 10), Estilo.dp(a, 12), Estilo.dp(a, 10));
         panel.setVisibility(GONE);
         LayoutParams lp = new LayoutParams(a.getResources().getDisplayMetrics().widthPixels - Estilo.dp(a, 32), -2);
@@ -68,12 +68,12 @@ final class Isla extends LinearLayout {
 
     private void acciones() {
         String[] n = {"←\nAtrás", "→\nAdelante", "↻\nRecargar", "☆\nGuardar", "＋\nNueva", "◐\nPrivada",
-                "◷\nHistorial", "↓\nDescargas", "✦\nORYT AI", "☰\nMenú", "★\nFavoritos", "⇄\nPestañas"};
+                "◷\nHistorial", "↓\nDescargas", "✦\nORYT AI", "⌂\nInicio", "★\nFavoritos", "⇄\nPestañas"};
         LinearLayout fila = null;
         for (int i = 0; i < n.length; i++) {
             if (i % 4 == 0) { fila = new LinearLayout(a); panel.addView(fila, new LayoutParams(-1, -2)); }
             final int k = i;
-            TextView t = Estilo.boton(a, n[i], Estilo.CAMPO, Color.WHITE);
+            TextView t = Estilo.boton(a, n[i], 0x26FFFFFF, Color.WHITE);
             t.setGravity(Gravity.CENTER);
             t.setTextSize(12);
             t.setOnClickListener(v -> {

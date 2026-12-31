@@ -10,9 +10,10 @@ else if(confirm('¿Salir ya? No ganarás el árbol.'))nativo('salir-foco')};
 function interruptor(c,texto,activo,al){const b=el('button','sw'+(activo?' si':''));b.append(el('span','',texto),el('i','',activo?'Activado':'Apagado'));b.onclick=al;c.append(b)}
 const partes=[['clima','Clima'],['frase','Frase motivadora'],['accesos','Accesos rápidos'],['foco','Modo concentración'],['bosque','Bosque'],['tendencias','Tendencias de búsqueda'],['lienzo','Widgets flotantes'],['wreloj','Widget de reloj'],['wnotas','Widget de notas']];
 function visibles(){const v=leer('ver',{}),c=$('ver');c.textContent='';partes.forEach(([id,n])=>{const si=v[id]??!['wreloj','wnotas'].includes(id);$(id).hidden=!si;
-interruptor(c,n,si,()=>{poner('ver',{...v,[id]:!si});visibles()})})}
+if(!['tendencias','wreloj','wnotas'].includes(id))interruptor(c,n,si,()=>{poner('ver',{...v,[id]:!si});visibles()})})}
 function color(h){document.documentElement.style.setProperty('--acento',h)}
-function paleta(){const c=$('colores');['#c3b7fa','#8ab4f8','#81c995','#fdd663','#f28b82','#ff8bcb','#78d9ec'].forEach(h=>{const b=el('button');b.style.background=h;b.setAttribute('aria-label','Color '+h);b.onclick=()=>{poner('color',h);color(h);nativo('color-'+h.slice(1))};c.append(b)})}
+function paleta(){const c=$('colores');['#c3b7fa','#8ab4f8','#81c995','#fdd663','#f28b82','#ff8bcb','#78d9ec'].forEach(h=>{const b=el('button');b.style.background=h;b.setAttribute('aria-label','Color '+h);b.onclick=()=>{poner('color',h);color(h);nativo('color-'+h.slice(1))};c.append(b)});
+const mas=el('button');mas.className='mas';mas.textContent='+';mas.setAttribute('aria-label','Elegir tu color');mas.setAttribute('aria-expanded',!$('mas_color').hidden);mas.onclick=()=>{const r=$('mas_color');r.hidden=!r.hidden;mas.setAttribute('aria-expanded',!r.hidden)};c.append(mas)}
 function extensiones(d){const c=$('ext');c.textContent='';[['anuncios','Bloqueador de anuncios'],['oscuro','Páginas en oscuro'],['letra','Letra grande']].forEach(([k,n])=>interruptor(c,n,d['x_'+k],()=>nativo('ext-'+k)))}
 function tecnicos(d){const t=d.t;if(!t)return;
 $('motor_b').textContent='Buscador: '+d.motor;$('zoom_p').textContent='Tamaño del texto: '+t.zoom+' %';

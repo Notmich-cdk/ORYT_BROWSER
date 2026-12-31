@@ -190,7 +190,7 @@ public class MainActivity extends Activity {
         barra.setGravity(android.view.Gravity.CENTER_VERTICAL);
         barra.setBackgroundColor(BARRA);
         barra.setPadding(dp(4), dp(5), dp(4), dp(5));
-        barra.addView(iconoBoton("inicio", "Inicio", new Runnable() { public void run() { if (web != null) web.loadUrl(INICIO); } }),
+        barra.addView(boton("☰", new Runnable() { public void run() { if (web != null) abrirCajon(); } }),
                 new LinearLayout.LayoutParams(dp(46), dp(44)));
         barra.addView(direccion, new LinearLayout.LayoutParams(0, -2, 1f));
         final Button mas = boton("⋮", null);
@@ -218,13 +218,13 @@ public class MainActivity extends Activity {
         contadorInf.setTextSize(13);
         contadorInf.setTypeface(Typeface.DEFAULT_BOLD);
         contadorInf.setGravity(android.view.Gravity.CENTER);
-        android.graphics.drawable.GradientDrawable marcoInf = redondo(Color.TRANSPARENT, 7);
-        marcoInf.setStroke(dp(2), TEXTO);
+        android.graphics.drawable.GradientDrawable marcoInf = redondo(0x26FFFFFF, 16);
+        marcoInf.setStroke(dp(1), 0x99FFFFFF);
         contadorInf.setBackground(marcoInf);
         contadorInf.setContentDescription("Ver pestañas");
         contadorInf.setOnClickListener(v -> abrirCuadricula());
         FrameLayout cajaContador = new FrameLayout(this);
-        cajaContador.addView(contadorInf, new FrameLayout.LayoutParams(dp(28), dp(28), android.view.Gravity.CENTER));
+        cajaContador.addView(contadorInf, new FrameLayout.LayoutParams(dp(32), dp(32), android.view.Gravity.CENTER));
         cajaContador.setOnClickListener(v -> abrirCuadricula());
         inf.addView(btnAtras, new LinearLayout.LayoutParams(0, -1, 1f));
         inf.addView(btnAdelante, new LinearLayout.LayoutParams(0, -1, 1f));
@@ -307,7 +307,7 @@ public class MainActivity extends Activity {
                 else if (i == 6) seccion("historial");
                 else if (i == 7) seccion("descargas");
                 else if (i == 8) Ia.abrir(MainActivity.this, null, privadas.contains(web));
-                else abrirCajon();
+                else web.loadUrl(INICIO);
             }
         });
         barraNav.addView(isla.capsula, 1, new LinearLayout.LayoutParams(-2, dp(40)));
@@ -1189,7 +1189,7 @@ public class MainActivity extends Activity {
             puestas++;
             LinearLayout tarjeta = new LinearLayout(this);
             tarjeta.setOrientation(LinearLayout.VERTICAL);
-            android.graphics.drawable.GradientDrawable forma = redondo(cTarjeta(), 20);
+            android.graphics.drawable.GradientDrawable forma = redondo(cTarjeta(), 28);
             if (w == web) forma.setStroke(dp(2), acento);
             tarjeta.setBackground(forma);
             tarjeta.setPadding(dp(5), 0, dp(5), dp(5));
@@ -1369,14 +1369,14 @@ public class MainActivity extends Activity {
         int deEsteModo = 0;
         for (Pagina x : paginas) if (privadas.contains(x) == modoPriv) deEsteModo++;
         if (contadorInf != null) contadorInf.setText(String.valueOf(deEsteModo));
-        int ancho = deEsteModo > 1 ? 168 : 210;
+        int ancho = deEsteModo > 1 ? 180 : 220;
         for (final Pagina w : paginas) {
             if (privadas.contains(w) != modoPriv) continue;
             String t = pendientes.containsKey(w) ? pendientes.get(w)[1] : w.getTitle();
             if (t == null || t.length() == 0 || "Inicio".equals(t)) t = privadas.contains(w) ? "Privada" : "Nueva pestaña";
             LinearLayout ficha = new LinearLayout(this);
-            ficha.setBackground(new FormaPestana(con(w == web ? BARRA : FONDO, enInicio ? (w == web ? 190 : 110) : 255), dp(12)));
-            ficha.setPadding(dp(12), 0, dp(8), 0);
+            ficha.setBackground(new FormaPestana(con(w == web ? BARRA : FONDO, enInicio ? (w == web ? 190 : 110) : 255), dp(18)));
+            ficha.setPadding(dp(16), 0, dp(14), 0);
             Button titulo = boton(t, new Runnable() { public void run() { elegir(w); } });
             titulo.setTextSize(15);
             titulo.setSingleLine();
