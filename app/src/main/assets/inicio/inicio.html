@@ -197,7 +197,7 @@ body:not(.seccion) #clima{color:#fff;align-items:flex-end}#fecha{font-size:12px!
 #config>.op.fila{grid-column:1/-1;gap:12px}
 .fila span{flex:1}
 .fila small{display:block;opacity:.65;font-size:12px;margin-top:3px}
-#mas_color{width:min(86vw,340px);border:1px solid #ffffff30;border-radius:24px;background:#202124;color:#fff;padding:18px;text-align:center}
+#mas_color{position:fixed;inset:0;margin:auto;height:fit-content;max-height:90vh;width:min(86vw,340px);border:1px solid #ffffff30;border-radius:24px;background:#202124;color:#fff;padding:18px;text-align:center}
 #mas_color::backdrop{background:#0009}
 #mas_color input[type=range]{width:100%;margin:14px 0}
 #mas_color .op{justify-content:center;width:100%}
@@ -233,6 +233,11 @@ body:not(.seccion) #clima{color:#fff;align-items:flex-end}#fecha{font-size:12px!
 <h2 hidden>Fondos de color</h2><div id="degradados" class="fila_c" hidden></div>
 <label class="rango">Oscurecer foto <input type="range" id="sombra" min="0" max="80"></label>
 <label class="rango">Desenfocar foto <input type="range" id="borroso" min="0" max="16"></label>
+<h2>Cristal de los widgets</h2>
+<label class="rango">Desenfoque <input type="range" data-g="blur" min="0" max="30" value="10"></label>
+<label class="rango">Opacidad <input type="range" data-g="op" min="5" max="60" value="17"></label>
+<label class="rango">Saturación <input type="range" data-g="sat" min="100" max="220" value="130"></label>
+<label class="rango">Esquinas <input type="range" data-g="radio" min="0" max="36" value="22"></label>
 <h2>Accesos rápidos</h2><div class="trio" id="formas"></div>
 <h2>Tu estilo</h2>
 <label class="rango">Tamaño del venado <input type="range" id="logo" min="0" max="180"></label>

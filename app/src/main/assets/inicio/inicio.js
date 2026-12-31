@@ -173,7 +173,7 @@ vidrio();document.body.dataset.letra=leer('letra','normal');document.body.datase
 ['letra','busc'].forEach(k=>document.querySelectorAll('[data-'+k+']').forEach(b=>b.onclick=()=>{poner(k,b.dataset[k]);todo()}));
 $('treloj').oninput=()=>{poner('reloj',+$('treloj').value);todo()};
 $('restablecer').onclick=()=>{if(!confirm('¿Volver al estilo original? Tu historial y accesos no se borran.'))return;
-['color','foto','oscuro','posicion','ver','logo','nombre','mifrase','forma','h12','sombra','borroso','letra','busc','reloj','vidrio'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+['color','foto','oscuro','posicion','ver','logo','nombre','mifrase','forma','h12','sombra','borroso','letra','busc','reloj','vidrio','g_blur','g_op','g_sat','g_radio'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
 $('sombra').value=33;$('borroso').value=0;$('frase').textContent='Un paso pequeño hoy sigue siendo avanzar.';todo()};
 $('config').addEventListener('click',marcar);
 window.atras=()=>{if($('inicio').hidden||document.body.classList.contains('ajustando')){verSeccion('inicio');return true}return false};
@@ -260,7 +260,7 @@ p.onsuccess=()=>{const t=p.result.transaction('v',modo),r=f(t.objectStore('v'));
 let videoVisto;
 async function ponerVideo(){const id=document.hidden?0:leer('video',0);if(id===videoVisto)return;videoVisto=id;const v=$('video_fondo');
 let b=null;if(id)try{b=await almacen('readonly',s=>s.get(1))}catch(e){console.log(e)}
-if(v.src)URL.revokeObjectURL(v.src);v.hidden=!b;if(b){v.src=URL.createObjectURL(b);v.muted=true;v.play().catch(e=>console.log(e))}else{v.removeAttribute('src');v.load()}}
+if(v.src)URL.revokeObjectURL(v.src);v.hidden=!b;if(b){v.src=URL.createObjectURL(b);v.muted=true;v.loop=true;v.onended=()=>{v.currentTime=0;v.play()};v.play().catch(e=>console.log(e))}else{v.removeAttribute('src');v.load()}}
 const quitarVideo=()=>{if(!leer('video',0))return;poner('video',0);ponerVideo();almacen('readwrite',s=>s.delete(1)).catch(e=>console.log(e))};
 $('video').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>60e6)return alert('El video debe pesar menos de 60 MB');
 try{await almacen('readwrite',s=>s.put(f,1));poner('video',Date.now());ponerVideo()}catch(x){alert('No se pudo guardar el video')}};
@@ -334,3 +334,9 @@ $('config').addEventListener('click',()=>document.dispatchEvent(new Event('visib
 
 $('config').addEventListener('click',e=>{if(e.target.closest('#original')&&!confirm('¿Quitar el fondo actual?')){e.stopPropagation();e.preventDefault()}},true);
 $('yt').addEventListener('change',()=>{if($('yt').checked)alert('Función experimental: el fondo detrás de YouTube puede fallar.')});
+
+const unidadG={blur:'px',op:'%',sat:'%',radio:'px'};
+function cristal(){document.querySelectorAll('[data-g]').forEach(r=>{const k=r.dataset.g,v=leer('g_'+k,Number(r.defaultValue));r.value=v;document.documentElement.style.setProperty('--g-'+k,v+unidadG[k])})}
+document.querySelectorAll('[data-g]').forEach(r=>r.oninput=()=>{poner('g_'+r.dataset.g,Number(r.value));cristal()});
+$('restablecer').addEventListener('click',()=>setTimeout(cristal));
+cristal();
